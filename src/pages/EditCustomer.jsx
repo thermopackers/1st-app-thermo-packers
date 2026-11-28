@@ -816,6 +816,18 @@ const handleRemoveNewUdyogDoc = (index) => {
         🔄 Convert to Potential Customer
       </button>
     )}
+
+        {/* ✅ NEW: Balance Confirmation Button */}
+    {customer && (
+      <button
+        type="button"
+        onClick={() => navigate(`/customers/${id}/balance-confirmation`)}
+        className="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 shadow-sm"
+      >
+        💰 Balance Confirmation
+      </button>
+    )}
+
   </div>
 </div>
 <div className="max-w-7xl mx-auto p-6">

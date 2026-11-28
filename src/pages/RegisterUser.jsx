@@ -84,6 +84,7 @@ const [isDeletingProfilePic, setIsDeletingProfilePic] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [drivingLicenceExpiry, setDrivingLicenceExpiry] = useState(''); // ✅ yyyy-mm-dd
   const [message, setMessage] = useState('');
   const [isSuccess, setIsSuccess] = useState(null);
   const [users, setUsers] = useState([]);
@@ -107,6 +108,10 @@ const [isDeletingProfilePic, setIsDeletingProfilePic] = useState(false);
   const [miscDocuments, setMiscDocuments] = useState([]);
   // Add these with other state variables
 const [unNo, setUnNo] = useState(''); // ✅ ADD THIS
+const [bankAccountName, setBankAccountName] = useState('');
+const [bankAccountNumber, setBankAccountNumber] = useState('');
+const [bankIfscCode, setBankIfscCode] = useState('');
+const [bankName, setBankName] = useState('');
 const [isActive, setIsActive] = useState('active'); // ✅ ADD THIS
 const [statusText, setStatusText] = useState(''); // For manual status text
   const [filesToRemove, setFilesToRemove] = useState({
@@ -193,6 +198,13 @@ const [statusText, setStatusText] = useState(''); // For manual status text
     toast.error('Please select at least one production section.');
     return;
   }
+
+   // ✅ Driving Licence Expiry is mandatory for drivers
+  if (designation === 'driver' && !drivingLicenceExpiry) {
+    toast.error('Driving Licence Expiry Date (Valid Till) is required for drivers.');
+    return;
+  }
+
     setIsSubmitting(true); // Start loading
 
     try {
@@ -222,6 +234,11 @@ formData.append("personalPhone", personalPhone);
       formData.append("esicNo", esicNo);
       formData.append("epfoNo", epfoNo);
         formData.append("unNo", unNo); // ✅ ADD THIS LINE
+          formData.append("bankAccountName", bankAccountName);
+        formData.append("bankAccountNumber", bankAccountNumber);
+        formData.append("bankIfscCode", bankIfscCode);
+        formData.append("bankName", bankName);
+                formData.append("drivingLicenceExpiry", drivingLicenceExpiry || "");
         // Update these lines
     formData.append("isActive", isActive); // Now it's a string value
     formData.append("statusText", statusText); // Add manual status text
@@ -296,6 +313,12 @@ if (!isEditing) {
   setDesignation('');
   setEsicNo('');
   setEpfoNo('');
+   setUnNo('');
+  setBankAccountName('');
+  setBankAccountNumber('');
+  setBankIfscCode('');
+  setBankName('');
+    setDrivingLicenceExpiry('');
   setFrontFacePicture(null);
   setAadharCard([]);
   setPanCard([]);
@@ -445,6 +468,11 @@ setGender(user.gender || 'male');
     setEsicNo(user.esicNo || "");
     setEpfoNo(user.epfoNo || "");
      setUnNo(user.unNo || ""); // ✅ ADD THIS LINE
+      setBankAccountName(user.bankAccountName || "");
+     setBankAccountNumber(user.bankAccountNumber || "");
+     setBankIfscCode(user.bankIfscCode || "");
+     setBankName(user.bankName || "");
+          setDrivingLicenceExpiry(user.drivingLicenceExpiry ? formatDateForInput(user.drivingLicenceExpiry) : "");
  setIsActive(user.isActive || 'active'); // String value
   setStatusText(user.statusText || ''); // Manual status text if any
     // Previews for files (Cloudinary URLs are already saved in DB)
@@ -520,6 +548,11 @@ setAllowQuotation(false); // Add this line
     setEsicNo("");
 
      setUnNo(""); // ✅ ADD THIS LINE
+       setBankAccountName("");
+     setBankAccountNumber("");
+     setBankIfscCode("");
+     setBankName("");
+          setDrivingLicenceExpiry("");
   setIsActive('active'); // Reset to active
   setStatusText(''); // Reset manual text
     setProfilePicture(null);
@@ -1007,6 +1040,8 @@ const handleDeleteVisitingCard = async () => {
 <th className="px-4 py-2">ESIC No</th>
                 <th className="px-4 py-2">EPFO No</th>
                  <th className="px-4 py-2">UAN No</th> {/* ✅ ADD THIS */}
+                                  <th className="px-4 py-2">Bank Details</th>
+                                                   <th className="px-4 py-2">Driving Licence Expiry</th>
                 <th className="px-4 py-2">Documents</th>
                     <th className="px-4 py-2">Registered Face</th>  {/* NEW COLUMN ADDED */}
                 <th className="px-4 py-2">Actions</th>
@@ -1128,6 +1163,29 @@ const handleDeleteVisitingCard = async () => {
                   <td className="px-4 py-2">{u.esicNo || "-"}</td>
                   <td className="px-4 py-2">{u.epfoNo || "-"}</td>
                   <td className="px-4 py-2">{u.unNo || "-"}</td> {/* ✅ ADD THIS */}
+                   <td className="px-4 py-2">
+                    <div className="flex flex-col text-xs">
+                      <span>👤 {u.bankAccountName || "-"}</span>
+                      <span>🏦 {u.bankName || "-"}</span>
+                      <span>🔢 {u.bankAccountNumber || "-"}</span>
+                      <span>🏷️ {u.bankIfscCode || "-"}</span>
+                    </div>
+                  </td>
+                    <td className="px-4 py-2">
+                    {u.designation === 'driver' ? (
+                      u.drivingLicenceExpiry ? (
+                        <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                          new Date(u.drivingLicenceExpiry) < new Date()
+                            ? 'bg-red-100 text-red-700'
+                            : (new Date(u.drivingLicenceExpiry) - new Date()) / (1000*60*60*24) <= 30
+                              ? 'bg-yellow-100 text-yellow-700'
+                              : 'bg-green-100 text-green-700'
+                        }`}>
+                          {new Date(u.drivingLicenceExpiry).toLocaleDateString('en-GB')}
+                        </span>
+                      ) : <span className="text-red-500 italic text-xs">Not set</span>
+                    ) : <span className="text-gray-400 text-xs">—</span>}
+                  </td>
                   <td className="px-4 py-2">
                     <div className="flex flex-col gap-2 text-xs">
                       
@@ -1528,6 +1586,78 @@ const handleDeleteVisitingCard = async () => {
       <div>
   <label className="block text-sm">UAN No (Unique Account Number)</label>
   <input type="text" value={unNo} onChange={e => setUnNo(e.target.value)} className="w-full border p-2 rounded" />
+       {/* ✅ BANK DETAILS OF EMPLOYEE */}
+      <div className="mt-6 border-t pt-4">
+        <h3 className="text-lg font-semibold text-blue-700 mb-3">BANK DETAILS OF EMPLOYEE</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Name (as per Bank Passbook)
+            </label>
+            <input
+              type="text"
+              placeholder="Name as per bank passbook"
+              value={bankAccountName}
+              onChange={(e) => setBankAccountName(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Account Number
+            </label>
+            <input
+              type="text"
+              placeholder="Bank account number"
+              value={bankAccountNumber}
+              onChange={(e) => setBankAccountNumber(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              IFSC CODE
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. SBIN0001234"
+              value={bankIfscCode}
+              onChange={(e) => setBankIfscCode(e.target.value.toUpperCase())}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
+            />
+          </div>
+                  <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Bank Name
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. State Bank of India"
+              value={bankName}
+              onChange={(e) => setBankName(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
+            />
+          </div>
+        </div>
+
+        {/* ✅ Driving Licence Expiry — mandatory when designation === 'driver' */}
+        <div className="mt-4">
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Driving Licence Expiry Date (Valid Till)
+            {designation === 'driver' && <span className="text-red-500"> *</span>}
+          </label>
+          <input
+            type="date"
+            value={drivingLicenceExpiry}
+            onChange={(e) => setDrivingLicenceExpiry(e.target.value)}
+            required={designation === 'driver'}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
+          />
+          {designation === 'driver' && !drivingLicenceExpiry && (
+            <p className="text-xs text-red-500 mt-1">Required for drivers</p>
+          )}
+        </div>
+      </div>
 </div>
     </div>
 
