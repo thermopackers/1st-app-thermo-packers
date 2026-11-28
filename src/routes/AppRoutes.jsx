@@ -132,6 +132,7 @@ import TrafficChecker from "../pages/TrafficChecker";
 import SheetCuttingDispatch from "../pages/SheetCuttingDispatch";
 import ThermocolDensityCalculator from "../pages/ThermocolDensityCalculator";
 import ScopeOfWorkManager from "../pages/ScopeOfWorkManager";
+import BalanceConfirmation from "../pages/BalanceConfirmation";
 
 const Home = React.lazy(() => import("../pages/Home"));
 const Products = React.lazy(() => import("../pages/Products"));
@@ -256,7 +257,10 @@ export default function AppRoutes() {
     </ProtectedRoute>
   }
 />
-
+<Route
+  path="/customers/:id/balance-confirmation"
+  element={<BalanceConfirmation />}
+/>
 <Route path="/thermocol-density-calculator" element={<ThermocolDensityCalculator />} />
 
 <Route path="/mold-die-list" element={<MoldDieList />} />

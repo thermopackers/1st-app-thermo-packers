@@ -77,6 +77,7 @@ const [searchLoading, setSearchLoading] = useState(false);
   const [docNotifCount, setDocNotifCount] = useState(0);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showTaskAssignment, setShowTaskAssignment] = useState(false);
+  const [expiringDrivingLicences, setExpiringDrivingLicences] = useState([]); // ✅ Driver DL expiry
   // Add this new state variable with your other useState declarations
 const [birthdayUsers, setBirthdayUsers] = useState([]);
 const [showConfetti, setShowConfetti] = useState(false);
@@ -229,6 +230,36 @@ useEffect(() => {
   
   fetchAllExpiringCertificates();
 }, [user]);
+
+// ✅ Fetch drivers whose driving licence is expiring (≤ 30 days or already expired)
+useEffect(() => {
+  if (!user) return;
+  if (!userRoles.some(r => ["admin", "accounts"].includes(r))) return;
+
+  const fetchExpiringDrivingLicences = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axiosInstance.get("/users/all", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const today = new Date();
+      const soon = [];
+      (res.data || []).forEach((u) => {
+        if (u.designation !== "driver" || !u.drivingLicenceExpiry) return;
+        const exp = new Date(u.drivingLicenceExpiry);
+        const days = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+        if (days <= 30) {
+          soon.push({ ...u, daysUntilExpiry: days });
+        }
+      });
+      soon.sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry);
+      setExpiringDrivingLicences(soon);
+    } catch (err) {
+      console.error("Failed to fetch expiring driving licences:", err);
+    }
+  };
+  fetchExpiringDrivingLicences();
+}, [user, userRoles]);
 
 
 // Enhanced useEffect to fetch birthday users with localStorage tracking
@@ -1416,6 +1447,56 @@ const BirthdayNotification = ({ birthdayUsers, onClose, currentUser }) => {
         <button
           onClick={() => setExpiringWaterPollutionCertificates([])}
           className="flex-shrink-0 text-blue-400 hover:text-blue-500"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  </motion.div>
+)}
+{/* ✅ Driving Licence Expiry Alert (Drivers) */}
+{expiringDrivingLicences.length > 0 && (
+  <motion.div
+    className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4"
+    initial={{ opacity: 0, y: -20 }}
+    animate={{ opacity: 1, y: 0 }}
+  >
+    <div className="bg-rose-50 border-l-4 border-rose-500 p-4 rounded shadow">
+      <div className="flex items-start">
+        <div className="flex-shrink-0">
+          <svg className="h-5 w-5 text-rose-500" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+          </svg>
+        </div>
+        <div className="ml-3 flex-1">
+          <p className="text-sm text-rose-700">
+            <strong>🪪 Driving Licence Expiry Alert (Drivers)</strong>
+          </p>
+          <p className="text-xs text-rose-600 mt-1">
+            {expiringDrivingLicences.length} driver{expiringDrivingLicences.length > 1 ? 's have' : ' has'} a driving licence expiring within 30 days or already expired:
+          </p>
+          <ul className="mt-2 space-y-1">
+            {expiringDrivingLicences.map((d) => (
+              <li key={d._id} className="text-xs text-rose-600">
+                • <strong>{d.name}</strong> — {d.daysUntilExpiry < 0
+                  ? `expired ${Math.abs(d.daysUntilExpiry)} day(s) ago`
+                  : d.daysUntilExpiry === 0
+                    ? "expires today"
+                    : `${d.daysUntilExpiry} day(s) remaining`}
+                {" "}({new Date(d.drivingLicenceExpiry).toLocaleDateString('en-GB')})
+              </li>
+            ))}
+          </ul>
+          <button
+            onClick={() => navigate("/register-user")}
+            className="mt-2 text-xs text-rose-700 font-semibold hover:text-rose-800 underline"
+          >
+            Go to Employee Management →
+          </button>
+        </div>
+        <button
+          onClick={() => setExpiringDrivingLicences([])}
+          className="flex-shrink-0 text-rose-400 hover:text-rose-500"
         >
           ✕
         </button>
