@@ -808,7 +808,7 @@ const docDefinition = {
           </div>
         )}
 
-        <div className="mb-6">
+           <div className="mb-6">
           <label className="block font-semibold mb-2">Select Supplier</label>
           <div className="relative">
             <input
@@ -819,6 +819,8 @@ const docDefinition = {
               onChange={(e) => {
                 setSupplierSearch(e.target.value);
                 setIsSupplierDropdownOpen(true);
+                // typing again means they're changing selection
+                if (selectedSupplier) setSelectedSupplier(null);
               }}
               onFocus={() => {
                 setIsSupplierDropdownOpen(true);
@@ -827,12 +829,10 @@ const docDefinition = {
                 }
               }}
               onBlur={() => {
+                // delay close so mousedown/click on an item can register
                 setTimeout(() => {
                   setIsSupplierDropdownOpen(false);
-                  if (!selectedSupplier) {
-                    setSupplierSearch("");
-                  }
-                }, 200);
+                }, 150);
               }}
             />
 
@@ -847,7 +847,9 @@ const docDefinition = {
                           ? "bg-blue-50"
                           : ""
                       }`}
-                      onClick={() => {
+                      // ✅ use onMouseDown so it fires BEFORE the input's onBlur
+                      onMouseDown={(e) => {
+                        e.preventDefault(); // prevent input blur
                         setSelectedSupplier(supplier);
                         setSupplierSearch(supplier.name);
                         setIsSupplierDropdownOpen(false);
