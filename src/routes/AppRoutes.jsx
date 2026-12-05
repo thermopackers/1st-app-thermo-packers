@@ -133,6 +133,7 @@ import SheetCuttingDispatch from "../pages/SheetCuttingDispatch";
 import ThermocolDensityCalculator from "../pages/ThermocolDensityCalculator";
 import ScopeOfWorkManager from "../pages/ScopeOfWorkManager";
 import BalanceConfirmation from "../pages/BalanceConfirmation";
+import TaxCompliances from "../pages/TaxCompliances";
 
 const Home = React.lazy(() => import("../pages/Home"));
 const Products = React.lazy(() => import("../pages/Products"));
@@ -431,6 +432,9 @@ export default function AppRoutes() {
                 </ProtectedRoute>
               }
             />
+
+<Route path="/tax-compliances" element={<TaxCompliances />} /> {/* ✅ NEW */}
+
 <Route
   path="/my-tasks/:taskId?"
   element={

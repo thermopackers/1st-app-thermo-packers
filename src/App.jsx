@@ -94,6 +94,7 @@ export default function App() {
     "/add-supplier",
     "/all-suppliers",
     "/mileage-chart",
+    "/tax-compliances",
     "/proforma-edit",
     "/proforma-dashboard",
     "/assign-dispatch",

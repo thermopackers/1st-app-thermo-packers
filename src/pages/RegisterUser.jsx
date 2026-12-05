@@ -53,6 +53,7 @@ const [limit] = useState(10); // You can make this configurable if needed
   const [isEditing, setIsEditing] = useState(false);
   const [existingFrontFace, setExistingFrontFace] = useState([]);
   const [drivingLicence, setDrivingLicence] = useState([]); // ✅ ADD THIS LINE
+    const [bankPassbook, setBankPassbook] = useState([]); // ✅ Bank Passbook uploads
   const [existingAadharCard, setExistingAadharCard] = useState([]);
   const [existingPanCard, setExistingPanCard] = useState([]);
   const [existingPassbookCheque, setExistingPassbookCheque] = useState([]);
@@ -105,6 +106,7 @@ const [isDeletingProfilePic, setIsDeletingProfilePic] = useState(false);
   const [personalPhone, setPersonalPhone] = useState('');
     const [user, setUser] = useState(null);
     const [existingDrivingLicence, setExistingDrivingLicence] = useState([]); // ✅ ADD THIS LINE
+      const [existingBankPassbook, setExistingBankPassbook] = useState([]);
   const [miscDocuments, setMiscDocuments] = useState([]);
   // Add these with other state variables
 const [unNo, setUnNo] = useState(''); // ✅ ADD THIS
@@ -121,6 +123,7 @@ const [statusText, setStatusText] = useState(''); // For manual status text
     esicCopy: [],
     epfoCopy: [],
         drivingLicence: [], // ✅ ADD THIS LINE
+            bankPassbook: [], // ✅ ADD THIS LINE
     miscDocuments: [],
     frontFacePicture: false
   });
@@ -166,6 +169,8 @@ const [statusText, setStatusText] = useState(''); // For manual status text
         passbookCheque: [],
         esicCopy: [],
         epfoCopy: [],
+                drivingLicence: [],
+        bankPassbook: [],
         miscDocuments: [],
         frontFacePicture: false
       });
@@ -253,6 +258,7 @@ formData.append("personalPhone", personalPhone);
         { field: esicCopy, name: "esicCopy" },
         { field: epfoCopy, name: "epfoCopy" },
             { field: drivingLicence, name: "drivingLicence" }, // ✅ ADD THIS LINE
+                    { field: bankPassbook, name: "bankPassbook" }, // ✅ ADD THIS LINE
         { field: miscDocuments, name: "miscDocuments" }
       ];
 
@@ -325,6 +331,8 @@ if (!isEditing) {
   setPassbookCheque([]);
   setEsicCopy([]);
   setEpfoCopy([]);
+    setDrivingLicence([]);
+  setBankPassbook([]);
   setMiscDocuments([]);
   
   // Reset existing files arrays
@@ -334,6 +342,8 @@ if (!isEditing) {
   setExistingPassbookCheque([]);
   setExistingEsicCopy([]);
   setExistingEpfoCopy([]);
+   setExistingDrivingLicence([]);
+  setExistingBankPassbook([]);
   setExistingMiscDocuments([]);
 }
 
@@ -423,6 +433,12 @@ const fetchUsers = async (page = 1, query = "") => {
     case 'epfoCopy':
       setExistingEpfoCopy(prev => prev.filter(file => file !== fileUrl));
       break;
+       case 'drivingLicence':
+      setExistingDrivingLicence(prev => prev.filter(file => file !== fileUrl));
+      break;
+    case 'bankPassbook':
+      setExistingBankPassbook(prev => prev.filter(file => file !== fileUrl));
+      break;
     case 'miscDocuments':
       setExistingMiscDocuments(prev => prev.filter(file => file !== fileUrl));
       break;
@@ -443,6 +459,7 @@ const fetchUsers = async (page = 1, query = "") => {
     setExistingEsicCopy(user.esicCopy || []);
     setExistingEpfoCopy(user.epfoCopy || []);
     setExistingDrivingLicence(user.drivingLicence || []); // ✅ ADD THIS LINE
+        setExistingBankPassbook(user.bankPassbook || []);
     setExistingMiscDocuments(user.miscDocuments || []);
 
     setName(user.name || "");
@@ -490,6 +507,8 @@ setGender(user.gender || 'male');
     setPassbookCheque([]);
     setEsicCopy([]);
     setEpfoCopy([]);
+      setDrivingLicence([]);
+    setBankPassbook([]);
     setMiscDocuments([]);
 
     // scroll form into view
@@ -524,6 +543,7 @@ setAllowQuotation(false); // Add this line
     setExistingEsicCopy([]);
     setExistingEpfoCopy([]);
     setExistingDrivingLicence([]); // ✅ ADD THIS LINE
+        setExistingBankPassbook([]);
     setExistingMiscDocuments([]);
 
     // Reset files to remove
@@ -533,6 +553,8 @@ setAllowQuotation(false); // Add this line
       passbookCheque: [],
       esicCopy: [],
       epfoCopy: [],
+       drivingLicence: [],
+      bankPassbook: [],
       miscDocuments: [],
       frontFacePicture: false
     });
@@ -568,6 +590,8 @@ setAllowQuotation(false); // Add this line
     setPassbookCheque([]);
     setEsicCopy([]);
     setEpfoCopy([]);
+      setDrivingLicence([]);
+    setBankPassbook([]);
     setMiscDocuments([]);
   };
 
@@ -1244,13 +1268,23 @@ const handleDeleteVisitingCard = async () => {
                         </button>
                       ))}
 
-                      {u.drivingLicence?.map((url, idx) => (
+                                           {u.drivingLicence?.map((url, idx) => (
     <button
         key={idx}
         onClick={() => showDocument(url, `Driving Licence ${idx + 1}`)}
         className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
     >
         Driving Licence {idx + 1}
+    </button>
+))}
+
+                      {u.bankPassbook?.map((url, idx) => (
+    <button
+        key={idx}
+        onClick={() => showDocument(url, `Bank Passbook ${idx + 1}`)}
+        className="px-3 py-1 bg-teal-600 text-white rounded hover:bg-teal-700 transition"
+    >
+        Bank Passbook {idx + 1}
     </button>
 ))}
 
@@ -1587,7 +1621,7 @@ const handleDeleteVisitingCard = async () => {
   <label className="block text-sm">UAN No (Unique Account Number)</label>
   <input type="text" value={unNo} onChange={e => setUnNo(e.target.value)} className="w-full border p-2 rounded" />
        {/* ✅ BANK DETAILS OF EMPLOYEE */}
-      <div className="mt-6 border-t pt-4">
+     <div className="mt-6 border-t pt-4">
         <h3 className="text-lg font-semibold text-blue-700 mb-3">BANK DETAILS OF EMPLOYEE</h3>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
@@ -1640,23 +1674,9 @@ const handleDeleteVisitingCard = async () => {
           </div>
         </div>
 
-        {/* ✅ Driving Licence Expiry — mandatory when designation === 'driver' */}
-        <div className="mt-4">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Driving Licence Expiry Date (Valid Till)
-            {designation === 'driver' && <span className="text-red-500"> *</span>}
-          </label>
-          <input
-            type="date"
-            value={drivingLicenceExpiry}
-            onChange={(e) => setDrivingLicenceExpiry(e.target.value)}
-            required={designation === 'driver'}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
-          />
-          {designation === 'driver' && !drivingLicenceExpiry && (
-            <p className="text-xs text-red-500 mt-1">Required for drivers</p>
-          )}
-        </div>
+       
+
+       
       </div>
 </div>
     </div>
@@ -1817,6 +1837,23 @@ const handleDeleteVisitingCard = async () => {
       </div>
     )}
   </div>
+   {/* ✅ Driving Licence Expiry — mandatory when designation === 'driver' */}
+        <div className="mt-4">
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Driving Licence Expiry Date (Valid Till)
+            {designation === 'driver' && <span className="text-red-500"> *</span>}
+          </label>
+          <input
+            type="date"
+            value={drivingLicenceExpiry}
+            onChange={(e) => setDrivingLicenceExpiry(e.target.value)}
+            required={designation === 'driver'}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
+          />
+          {designation === 'driver' && !drivingLicenceExpiry && (
+            <p className="text-xs text-red-500 mt-1">Required for drivers</p>
+          )}
+        </div>
 </div>
 </div>
     </div>
@@ -1911,6 +1948,19 @@ const handleDeleteVisitingCard = async () => {
     onRemoveExisting={(fileUrl) => handleRemoveExistingFile('drivingLicence', fileUrl)}
       onViewFile={showDocument}  // ✅ ADD THIS LINE
 
+/>
+
+<FileInput
+  label="Bank Passbook / Account Copy"
+  name="bankPassbook"
+  onChange={setBankPassbook}
+  multiple
+  resetTrigger={resetTrigger}
+  initialFiles={existingBankPassbook}
+  onRemoveExisting={(fileUrl) =>
+    handleRemoveExistingFile('bankPassbook', fileUrl)
+  }
+  onViewFile={showDocument}
 />
 
       <FileInput

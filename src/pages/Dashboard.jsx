@@ -3,6 +3,7 @@ import { useNavigate, NavLink, useLocation } from "react-router-dom";
 import axiosInstance from "../axiosInstance";
 import InternalNavbar from "../components/InternalNavbar";
 import "../index.css";
+import TaxCompliances from "../pages/TaxCompliances"; // ✅ NEW
 import AssistantInvitationForm from "../components/AssistantInvitationForm";
 import DocumentNotifications from "../components/DocumentNotifications";
 import VehicleDocumentsView from "../components/VehicleDocumentsView";
@@ -2024,6 +2025,64 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
 
 
 
+                   {/* ✅ My SOW - Visible to ALL users */}
+          <DashboardSection>
+            <DashboardCard>
+              <h3 className="text-2xl font-bold text-gray-900 text-center mb-6 flex items-center justify-center gap-3">
+                <span className="text-3xl">📄</span>
+                My Scope of Work
+              </h3>
+              <p className="text-gray-600 text-center mb-6">
+                View your assigned responsibilities, duties and scope of work
+              </p>
+              <div className="flex justify-center">
+                              <ActionButton
+                  onClick={() => setShowScopeOfWork(true)}
+                  variant="fuchsia"
+                  icon="📋"
+                  className="max-w-md"
+                >
+                  <div className="text-xl font-semibold mb-2">
+                    View My SOW
+                  </div>
+                  <div className="text-fuchsia-100 text-sm opacity-90">
+                    See your assigned scope of work
+                  </div>
+                </ActionButton>
+                          </div>
+            </DashboardCard>
+          </DashboardSection>
+
+          {/* ✅ NEW: Tax & Other Compliances Section */}
+          {userRoles.some((role) => ["admin", "accounts"].includes(role)) && (
+            <DashboardSection>
+              <DashboardCard>
+                <h3 className="text-2xl font-bold text-gray-900 text-center mb-6 flex items-center justify-center gap-3">
+                  <span className="text-3xl">🧾</span>
+                  Tax & Other Compliances
+                </h3>
+                <p className="text-gray-600 text-center mb-6">
+                  Manage Monthly GST Return Payment Receipts and other compliance documents
+                </p>
+                <div className="flex justify-center">
+                  <ActionButton
+                    onClick={() => navigate("/tax-compliances")}
+                    variant="royal"
+                    icon="📑"
+                    className="max-w-md"
+                  >
+                    <div className="text-xl font-semibold mb-2">
+                      Monthly GST Return Payment Receipt
+                    </div>
+                    <div className="text-purple-100 text-sm opacity-90">
+                      Upload / view GST payment receipts by financial year
+                    </div>
+                  </ActionButton>
+                </div>
+              </DashboardCard>
+            </DashboardSection>
+          )}
+
           {/* Enhanced Main Grid Section */}
           <DashboardSection>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -2384,7 +2443,7 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
   </DashboardSection>
 )}
 
-{userRoles.some(role => ["accounts", "admin"].includes(role)) && (
+{userRoles.some(role => ["accounts", "admin", "dispatch"].includes(role)) && (
   <DashboardSection>
     <DashboardCard>
       <h3 className="text-2xl font-bold text-gray-900 text-center mb-6 flex items-center justify-center gap-3">
@@ -2754,6 +2813,8 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
             🗂️ Create / Edit / Assign responsibilities to employees
           </div>
         </ActionButton>
+
+               
 
                 {/* 📅 Yearly Holidays Chart 2026 */}
                <ActionButton
