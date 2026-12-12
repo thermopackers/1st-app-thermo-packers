@@ -95,6 +95,8 @@ export default function App() {
     "/all-suppliers",
     "/mileage-chart",
     "/tax-compliances",
+    "/balance-confirmations",
+    "/thermocol-molding-die-made-density-calculator",
     "/proforma-edit",
     "/proforma-dashboard",
     "/assign-dispatch",

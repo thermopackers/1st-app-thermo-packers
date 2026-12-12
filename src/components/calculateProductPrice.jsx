@@ -835,7 +835,7 @@ export default function ProductRateChecker() {
             {/* Main Price */}
             <div className="mt-3 pt-2 border-t border-gray-200">
               <div className="flex justify-between items-center">
-                <span className="text-gray-600 font-medium text-xs">Price per {result.isWeightBased ? 'Piece' : 'kg'}:</span>
+                <span className="text-gray-600 font-medium text-xs">Basic Price per {result.isWeightBased ? 'Piece' : 'kg'}:</span>
                 <span className="text-sm font-bold text-purple-600">₹{result.pricePerPiece}</span>
               </div>
               <div className="flex justify-between items-center mt-1">

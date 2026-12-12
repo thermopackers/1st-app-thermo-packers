@@ -10,16 +10,12 @@ const MONTH_NAMES = [
 ];
 
 // Build FY list dynamically based on the current date.
-// earliestStartYear = the first FY to show (defaults to 3 years back from current FY).
-// We always show earliestStartYear -> current FY (no future FY, because receipts for a
-// future FY don't exist yet). If you WANT future FYs, set includeFutureYears = N.
 function buildFinancialYears({ earliestStartYear, includeFutureYears = 0 } = {}) {
   const now = new Date();
-  // Indian FY starts in April (month index 3)
   const currentFYStartYear =
     now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
 
-  const first = earliestStartYear ?? currentFYStartYear - 3; // default: last 4 FYs
+  const first = earliestStartYear ?? currentFYStartYear - 3;
   const last = currentFYStartYear + includeFutureYears;
 
   const years = [];
@@ -45,12 +41,10 @@ export default function TaxCompliances() {
   const [loading, setLoading] = useState(true);
   const [uploadingKey, setUploadingKey] = useState(null);
   const [openFY, setOpenFY] = useState(null);
+  const [filingDates, setFilingDates] = useState({}); // key: `${fy}__${monthKey}` -> "YYYY-MM-DD"
 
-  // 👇 Fully dynamic. Adjust options if you want a different window:
-  //   - earliestStartYear: first FY (e.g. 2020)
-  //   - includeFutureYears: how many future FYs to show (0 = none, 1 = next FY too)
   const financialYears = buildFinancialYears({ includeFutureYears: 0 });
-  
+
   const fetchReceipts = async () => {
     try {
       const token = localStorage.getItem("token");
@@ -58,10 +52,16 @@ export default function TaxCompliances() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const map = {};
+      const dates = {};
       res.data.forEach((d) => {
-        map[`${d.financialYear}__${d.monthKey}`] = d;
+        const key = `${d.financialYear}__${d.monthKey}`;
+        map[key] = d;
+        if (d.filingDate) {
+          dates[key] = new Date(d.filingDate).toISOString().slice(0, 10);
+        }
       });
       setReceipts(map);
+      setFilingDates(dates);
     } catch (err) {
       console.error(err);
     } finally {
@@ -71,7 +71,7 @@ export default function TaxCompliances() {
 
   useEffect(() => {
     fetchReceipts();
-       // default open current FY (dynamic)
+    // default open current FY (dynamic)
     const now = new Date();
     const y = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
     setOpenFY(`${y}-${String(y + 1).slice(-2)}`);
@@ -80,6 +80,16 @@ export default function TaxCompliances() {
   const handleUpload = async (fy, monthObj, file) => {
     if (!file) return;
     const key = `${fy}__${monthObj.monthKey}`;
+    const filingDate = filingDates[key];
+    if (!filingDate) {
+      Swal.fire({
+        icon: "warning",
+        title: "Filing date required",
+        text: "Please select the Date of Filing before uploading.",
+        confirmButtonColor: "#2563eb",
+      });
+      return;
+    }
     setUploadingKey(key);
     try {
       const token = localStorage.getItem("token");
@@ -89,6 +99,7 @@ export default function TaxCompliances() {
       formData.append("month", monthObj.month);
       formData.append("monthKey", monthObj.monthKey);
       formData.append("fileName", file.name);
+      formData.append("filingDate", filingDate);
 
       const res = await axiosInstance.post("/tax-compliances/upload", formData, {
         headers: {
@@ -116,6 +127,34 @@ export default function TaxCompliances() {
       });
     } finally {
       setUploadingKey(null);
+    }
+  };
+
+  const handleFilingDateChange = (fy, monthObj, value) => {
+    const key = `${fy}__${monthObj.monthKey}`;
+    setFilingDates((prev) => ({ ...prev, [key]: value }));
+
+    const doc = receipts[key];
+    if (doc) {
+      const token = localStorage.getItem("token");
+      axiosInstance
+        .patch(
+          `/tax-compliances/${doc._id}/filing-date`,
+          { filingDate: value },
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+        .then((res) => {
+          setReceipts((prev) => ({ ...prev, [key]: res.data }));
+        })
+        .catch((err) => {
+          console.error(err);
+          Swal.fire({
+            icon: "error",
+            title: "Could not save filing date",
+            text: err?.response?.data?.message || "Something went wrong",
+            confirmButtonColor: "#2563eb",
+          });
+        });
     }
   };
 
@@ -214,6 +253,21 @@ export default function TaxCompliances() {
                                         Pending
                                       </span>
                                     )}
+                                  </div>
+
+                                  {/* ✅ Date of Filing picker */}
+                                  <div className="flex flex-col gap-1">
+                                    <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
+                                      Date of Filing
+                                    </label>
+                                    <input
+                                      type="date"
+                                      value={filingDates[key] || ""}
+                                      onChange={(e) =>
+                                        handleFilingDateChange(fy.label, m, e.target.value)
+                                      }
+                                      className="w-full text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    />
                                   </div>
 
                                   {doc ? (

@@ -138,7 +138,13 @@ const fetchRegisteredVehicles = async () => {
         <div class="text-left space-y-3">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle Number</label>
-            <input type="text" id="vehicleNumber" class="swal2-input w-full" value="${vehicle.vehicleNumber}" disabled />
+           <input
+  type="text"
+  id="vehicleNumber"
+  class="swal2-input w-full"
+  value="${vehicle.vehicleNumber}"
+  required
+/>
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Driver Email *</label>
@@ -158,18 +164,33 @@ const fetchRegisteredVehicles = async () => {
       confirmButtonText: 'Update Vehicle',
       confirmButtonColor: '#2563eb',
       cancelButtonColor: '#6b7280',
-      preConfirm: () => {
-        const driverEmail = document.getElementById("driverEmail").value;
-        const phone = document.getElementById("phone").value;
-        const gpsLink = document.getElementById("gpsLink").value;
+     preConfirm: () => {
+  const vehicleNumber = document
+    .getElementById("vehicleNumber")
+    .value.trim()
+    .toUpperCase();
 
-        if (!driverEmail) {
-          Swal.showValidationMessage('Driver email is required');
-          return false;
-        }
+  const driverEmail = document.getElementById("driverEmail").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const gpsLink = document.getElementById("gpsLink").value.trim();
 
-        return { driverEmail, phone, gpsLink };
-      },
+  if (!vehicleNumber) {
+    Swal.showValidationMessage("Vehicle number is required");
+    return false;
+  }
+
+  if (!driverEmail) {
+    Swal.showValidationMessage("Driver email is required");
+    return false;
+  }
+
+  return {
+    vehicleNumber,
+    driverEmail,
+    phone,
+    gpsLink
+  };
+},
     });
 
     if (!updatedValues) return;

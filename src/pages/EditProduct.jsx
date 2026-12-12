@@ -11,14 +11,20 @@ export default function EditProduct() {
   const navigate = useNavigate();
   const BASE_URL = import.meta.env.VITE_REACT_APP_API_URL;
 
-  const [polybagOptions, setPolybagOptions] = useState([]);
-  const [purchaseProducts, setPurchaseProducts] = useState([]);
+const [polybagOptions, setPolybagOptions] = useState([]);
+
+// Sales Categories
+const [salesCategories, setSalesCategories] = useState([]);
+const [loadingSalesCategories, setLoadingSalesCategories] = useState(false);  const [purchaseProducts, setPurchaseProducts] = useState([]);
   const [loadingPurchaseProducts, setLoadingPurchaseProducts] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
     unit: "",
     sizes: [],
+    outerLength: "",
+outerBreadth: "",
+outerThickness: "",
     quantity: 0,
     hsnCode: "",
     gstPercent: "",
@@ -89,17 +95,39 @@ export default function EditProduct() {
       });
     };
   }, [previewUrls, internalPreviewUrls, additionalPreviewUrls1, additionalPreviewUrls2, drawingPreviewUrls, dryWeightPreviewUrls]);
-  useEffect(() => {
-    const fetchPolybagProducts = async () => {
-      try {
-        const response = await axiosInstance.get("/purchase-products/category/Lifafa Polythene bags for Packing");
-        setPolybagOptions(response.data);
-      } catch (error) {
-        console.error("Failed to fetch polybag products:", error);
+ useEffect(() => {
+  const fetchPolybagProducts = async () => {
+    try {
+      const response = await axiosInstance.get("/purchase-products/category/Lifafa Polythene bags for Packing");
+      setPolybagOptions(response.data);
+    } catch (error) {
+      console.error("Failed to fetch polybag products:", error);
+    }
+  };
+  fetchPolybagProducts();
+}, []);
+
+// Fetch Sales Categories from Settings
+useEffect(() => {
+  const fetchSalesCategories = async () => {
+    setLoadingSalesCategories(true);
+
+    try {
+      const response = await axiosInstance.get("/customers/settings/categories");
+
+      if (response.data.success) {
+        setSalesCategories(response.data.categories || []);
       }
-    };
-    fetchPolybagProducts();
-  }, []);
+    } catch (error) {
+      console.error("Failed to fetch sales categories:", error);
+      toast.error("Failed to load sales categories");
+    } finally {
+      setLoadingSalesCategories(false);
+    }
+  };
+
+  fetchSalesCategories();
+}, []);
 
   // ✅ NEW: Fetch purchase products when non-thermocol checkbox is checked
   useEffect(() => {
@@ -132,11 +160,17 @@ export default function EditProduct() {
           weightInGrams = (weightInKg * 1000).toString();
         }
         
-        setFormData({
-          name: res.data.name || "",
-          unit: res.data.unit || "",
-          sizes: res.data.sizes || [],
-          quantity: res.data.quantity || 0,
+      setFormData({
+  name: res.data.name || "",
+  unit: res.data.unit || "",
+  sizes: res.data.sizes || [],
+
+  // Outer dimensions in mm
+  outerLength: res.data.outerLength ?? "",
+  outerBreadth: res.data.outerBreadth ?? "",
+  outerThickness: res.data.outerThickness ?? "",
+
+  quantity: res.data.quantity || 0,
           hsnCode: res.data.hsnCode || "",
           gstPercent: res.data.gstPercent || "",
           description: res.data.description || "",
@@ -204,6 +238,25 @@ export default function EditProduct() {
       [name]: type === 'checkbox' ? checked : value 
     }));
   };
+
+  const calculatedVolume =
+  Number(formData.outerLength) > 0 &&
+  Number(formData.outerBreadth) > 0 &&
+  Number(formData.outerThickness) > 0
+    ? (
+        (Number(formData.outerLength) *
+          Number(formData.outerBreadth) *
+          Number(formData.outerThickness)) /
+        1000000000
+      )
+    : 0;
+
+const generatedSize =
+  Number(formData.outerLength) > 0 &&
+  Number(formData.outerBreadth) > 0 &&
+  Number(formData.outerThickness) > 0
+    ? `${formData.outerLength} x ${formData.outerBreadth} x ${formData.outerThickness}`
+    : "";
 
   const handleSizesChange = (e) => {
     const sizesArray = e.target.value.split(",").map((s) => s.trim());
@@ -419,72 +472,147 @@ export default function EditProduct() {
     });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-    setIsSubmitting(true);
 
-    try {
-      const data = new FormData();
-      data.append("name", formData.name);
-      data.append("unit", formData.unit);
-      data.append("sizes", JSON.stringify(formData.sizes));
-      data.append("quantity", formData.quantity);
-      data.append("hsnCode", formData.hsnCode);
-      data.append("gstPercent", formData.gstPercent);
-      data.append("description", formData.description || "");
-      data.append("density", formData.density || 0);
-      data.append("polybagSize", formData.polybagSize || "");
-      data.append("conversion", formData.conversion || 0);
-      data.append("salesCategory", formData.salesCategory || "");
-      data.append("volumePerPiece", formData.volumePerPiece || 0);
-      
-      // ✅ NEW: Non-Thermocol product fields
-      data.append("isNonThermocol", formData.isNonThermocol);
-      data.append("linkedPurchaseProductId", formData.linkedPurchaseProductId || "");
-      data.append("tradingConversion", formData.tradingConversion || 0);
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError("");
+  setIsSubmitting(true);
 
-      const weightInKg = formData.weight ? parseFloat(formData.weight) / 1000 : "";
-      data.append("weight", weightInKg);
-      
-      if (formData.pcsPerPacket !== undefined && formData.pcsPerPacket !== null && formData.pcsPerPacket !== "") {
-        data.append("pcsPerPacket", parseInt(formData.pcsPerPacket));
-      } else if (formData.pcsPerPacket === "" && formData.pcsPerPacket !== undefined) {
-        data.append("pcsPerPacket", 0);
-      }
+  try {
+    const data = new FormData();
 
-      images.forEach((imgFile) => data.append("images", imgFile));
-      removedImages.forEach((imgPath) => data.append("removedImages[]", imgPath));
+    // Calculate outer dimensions in mm
+    const outerLength = Number(formData.outerLength) || 0;
+    const outerBreadth = Number(formData.outerBreadth) || 0;
+    const outerThickness = Number(formData.outerThickness) || 0;
 
-      internalImages.forEach((file) => data.append("internalImages", file));
-      removedInternalImages.forEach((filePath) => data.append("removedInternalImages[]", filePath));
+    // Generate Sizes automatically
+    const generatedSize =
+      outerLength > 0 && outerBreadth > 0 && outerThickness > 0
+        ? `${outerLength} x ${outerBreadth} x ${outerThickness}`
+        : "";
 
-      additionalImages1.forEach((file) => data.append("additionalImages1", file));
-      removedAdditionalImages1.forEach((filePath) => data.append("removedAdditionalImages1[]", filePath));
+    // Calculate volume in cubic meters
+    const calculatedVolume =
+      outerLength > 0 && outerBreadth > 0 && outerThickness > 0
+        ? (outerLength * outerBreadth * outerThickness) / 1000000000
+        : 0;
 
-      additionalImages2.forEach((file) => data.append("additionalImages2", file));
-      removedAdditionalImages2.forEach((filePath) => data.append("removedAdditionalImages2[]", filePath));
+    // Basic product information
+    data.append("name", formData.name);
+    data.append("unit", formData.unit);
 
-          drawings.forEach((file) => data.append("drawings", file));
-      removedDrawings.forEach((filePath) => data.append("removedDrawings[]", filePath));
+    // Automatically generated sizes
+    data.append(
+      "sizes",
+      JSON.stringify(generatedSize ? [generatedSize] : [])
+    );
 
-      // ✅ NEW: Dry Weight Images
-      dryWeightImages.forEach((file) => data.append("dryWeightImages", file));
-      removedDryWeightImages.forEach((filePath) => data.append("removedDryWeightImages[]", filePath));
+    // Outer dimensions
+    data.append("outerLength", outerLength);
+    data.append("outerBreadth", outerBreadth);
+    data.append("outerThickness", outerThickness);
 
-      await axiosInstance.put(`/products-multer/${id}`, data, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+    data.append("quantity", formData.quantity);
+    data.append("hsnCode", formData.hsnCode);
+    data.append("gstPercent", formData.gstPercent);
+    data.append("description", formData.description || "");
+    data.append("density", formData.density || 0);
+    data.append("polybagSize", formData.polybagSize || "");
+    data.append("conversion", formData.conversion || 0);
+    data.append("salesCategory", formData.salesCategory || "");
 
-      toast.success("Product updated successfully");
-      navigate("/all-products");
-    } catch (err) {
-      console.error(err);
-      setError("Failed to update product");
-    } finally {
-      setIsSubmitting(false);
+    // Automatically calculated volume
+    data.append("volumePerPiece", calculatedVolume);
+
+    // Non-Thermocol product fields
+    data.append("isNonThermocol", formData.isNonThermocol);
+    data.append(
+      "linkedPurchaseProductId",
+      formData.linkedPurchaseProductId || ""
+    );
+    data.append("tradingConversion", formData.tradingConversion || 0);
+
+    // Convert weight from grams to kilograms
+    const weightInKg = formData.weight
+      ? parseFloat(formData.weight) / 1000
+      : "";
+
+    data.append("weight", weightInKg);
+
+    // Pieces per packet
+    if (
+      formData.pcsPerPacket !== undefined &&
+      formData.pcsPerPacket !== null &&
+      formData.pcsPerPacket !== ""
+    ) {
+      data.append("pcsPerPacket", parseInt(formData.pcsPerPacket));
+    } else if (
+      formData.pcsPerPacket === "" &&
+      formData.pcsPerPacket !== undefined
+    ) {
+      data.append("pcsPerPacket", 0);
     }
-  };
+
+    // Product images
+    images.forEach((imgFile) => data.append("images", imgFile));
+    removedImages.forEach((imgPath) =>
+      data.append("removedImages[]", imgPath)
+    );
+
+    // Internal images
+    internalImages.forEach((file) =>
+      data.append("internalImages", file)
+    );
+    removedInternalImages.forEach((filePath) =>
+      data.append("removedInternalImages[]", filePath)
+    );
+
+    // Additional images 1
+    additionalImages1.forEach((file) =>
+      data.append("additionalImages1", file)
+    );
+    removedAdditionalImages1.forEach((filePath) =>
+      data.append("removedAdditionalImages1[]", filePath)
+    );
+
+    // Additional images 2
+    additionalImages2.forEach((file) =>
+      data.append("additionalImages2", file)
+    );
+    removedAdditionalImages2.forEach((filePath) =>
+      data.append("removedAdditionalImages2[]", filePath)
+    );
+
+    // Drawings
+    drawings.forEach((file) => data.append("drawings", file));
+    removedDrawings.forEach((filePath) =>
+      data.append("removedDrawings[]", filePath)
+    );
+
+    // Dry Weight Images
+    dryWeightImages.forEach((file) =>
+      data.append("dryWeightImages", file)
+    );
+    removedDryWeightImages.forEach((filePath) =>
+      data.append("removedDryWeightImages[]", filePath)
+    );
+
+    // Update product
+    await axiosInstance.put(`/products-multer/${id}`, data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    toast.success("Product updated successfully");
+    navigate("/all-products");
+  } catch (err) {
+    console.error(err);
+    setError("Failed to update product");
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+
 
   const handleDrawingsChange = async (e) => {
     const files = Array.from(e.target.files);
@@ -629,10 +757,67 @@ export default function EditProduct() {
             <input type="text" name="unit" value={formData.unit} onChange={handleChange} className="w-full border p-2 rounded" required />
           </div>
 
-          <div>
-            <label className="block text-gray-700 font-semibold mb-2">Sizes</label>
-            <input type="text" name="sizes" value={formData.sizes.join(", ")} onChange={handleSizesChange} className="w-full border p-2 rounded" />
-          </div>
+          {/* Outer Dimensions */}
+<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+  <div>
+    <label className="block text-gray-700 font-semibold mb-2">
+      Outer Length (mm)
+    </label>
+    <input
+      type="number"
+      min="0"
+      name="outerLength"
+      value={formData.outerLength}
+      onChange={handleChange}
+      placeholder="Enter outer length"
+      className="w-full border p-2 rounded"
+    />
+  </div>
+
+  <div>
+    <label className="block text-gray-700 font-semibold mb-2">
+      Outer Breadth (mm)
+    </label>
+    <input
+      type="number"
+      min="0"
+      name="outerBreadth"
+      value={formData.outerBreadth}
+      onChange={handleChange}
+      placeholder="Enter outer breadth"
+      className="w-full border p-2 rounded"
+    />
+  </div>
+
+  <div>
+    <label className="block text-gray-700 font-semibold mb-2">
+      Outer Thickness (mm)
+    </label>
+    <input
+      type="number"
+      min="0"
+      name="outerThickness"
+      value={formData.outerThickness}
+      onChange={handleChange}
+      placeholder="Enter outer thickness"
+      className="w-full border p-2 rounded"
+    />
+  </div>
+</div>
+
+{/* Generated Sizes */}
+<div>
+  <label className="block text-gray-700 font-semibold mb-2">
+    Sizes
+  </label>
+  <input
+    type="text"
+    value={generatedSize}
+    readOnly
+    placeholder="Automatically generated from outer dimensions"
+    className="w-full border p-2 rounded bg-gray-100"
+  />
+</div>
 
           <div>
             <label className="block text-gray-700 font-semibold mb-2">HSN Code</label>
@@ -744,33 +929,57 @@ export default function EditProduct() {
             <p className="text-sm text-gray-500 mt-1">Supports both integer and decimal values</p>
           </div>
 
-          <div>
-            <label className="block text-gray-700 font-semibold mb-2">Sales Category</label>
-            <input 
-              type="text"
-              name="salesCategory"
-              placeholder="Enter sales category" 
-              value={formData.salesCategory} 
-              onChange={handleChange} 
-              className="w-full border p-2 rounded"
-            />
-            <p className="text-sm text-gray-500 mt-1">Categorize product for sales reporting</p>
-          </div>
+       {/* Sales Category Dropdown */}
+<div>
+  <label className="block text-gray-700 font-semibold mb-2">
+    Sales Category
+  </label>
 
-          <div>
-            <label className="block text-gray-700 font-semibold mb-2">Volume of 1 Piece (m³)</label>
-            <input 
-              type="number"
-              step="0.0001"
-              min="0"
-              name="volumePerPiece"
-              placeholder="e.g., 0.001, 0.005" 
-              value={formData.volumePerPiece} 
-              onChange={handleChange} 
-              className="w-full border p-2 rounded"
-            />
-            <p className="text-sm text-gray-500 mt-1">Enter volume in cubic meters (m³)</p>
-          </div>
+  <select
+    name="salesCategory"
+    value={formData.salesCategory}
+    onChange={handleChange}
+    className="w-full border p-2 rounded bg-white"
+  >
+    <option value="">Select Sales Category</option>
+
+    {/* Keep previously saved category available even if removed from Settings */}
+    {formData.salesCategory &&
+      !salesCategories.includes(formData.salesCategory) && (
+        <option value={formData.salesCategory}>
+          {formData.salesCategory} (Previously Saved)
+        </option>
+      )}
+
+    {loadingSalesCategories ? (
+      <option disabled>Loading categories...</option>
+    ) : (
+      salesCategories.map((category, index) => (
+        <option key={index} value={category}>
+          {category}
+        </option>
+      ))
+    )}
+  </select>
+
+  <p className="text-sm text-gray-500 mt-1">
+    Select a category configured in Settings for sales reporting.
+  </p>
+</div>
+
+       <div>
+  <label className="block text-gray-700 font-semibold mb-2">
+    Volume of 1 Piece (m³)
+  </label>
+
+  <input
+    type="text"
+value={calculatedVolume > 0 ? Number(calculatedVolume.toPrecision(12)).toString() : ""}
+    readOnly
+    placeholder="Automatically calculated from outer dimensions"
+    className="w-full border p-2 rounded bg-gray-100"
+  />
+</div>
 
           <div>
             <label className="block text-gray-700 font-semibold mb-2">Internal Description(Comments)</label>

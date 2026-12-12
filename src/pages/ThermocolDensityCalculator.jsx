@@ -73,6 +73,10 @@ export default function ThermocolDensityCalculator() {
     // Step 5: density in kg/m³
     const densityKgM3 = weightKg / volumeM3;
 
+       // Step 6: Costing calculation (8% additional weight)
+    const costingWeightKg = weightKg * 1.08;
+    const costingDensityKgM3 = costingWeightKg / volumeM3;
+
     setDensity({
       // raw
       rawLength,
@@ -83,19 +87,27 @@ export default function ThermocolDensityCalculator() {
       widthUnit,
       thicknessUnit,
       weightUnit,
+
       // factors
       lengthFactor,
       widthFactor,
       thicknessFactor,
       weightFactor,
+
       // converted
       lengthM,
       widthM,
       thicknessM,
       weightKg,
+
       // results
       volumeM3,
       densityKgM3,
+
+      // costing calculation
+      costingWeightKg,
+      costingDensityKgM3,
+      costingWeightPercentage: 8,
     });
   };
   const resetAll = () => {
@@ -342,136 +354,243 @@ export default function ThermocolDensityCalculator() {
             </motion.button>
           </div>
 
-                {/* Result — full calculation breakdown */}
+             
+          {/* Results — Exact Density and Costing Density */}
           {density && density.densityKgM3 !== undefined && (
-                        <motion.div
-              className="mt-6 p-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 space-y-4"
+            <motion.div
+              className="mt-6"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              {/* Final result */}
-              <div className="text-center">
-                <p className="text-sm text-gray-600 mb-1">Final Density</p>
-                <p className="text-3xl font-bold text-emerald-700">
-                  {density.densityKgM3 >= 1
-                    ? density.densityKgM3.toFixed(2)
-                    : density.densityKgM3.toPrecision(4)}{" "}
-                  <span className="text-lg">kg/m³</span>
-                </p>
-                <p className="text-[11px] text-gray-500 mt-1 font-mono">
-                  = weight (kg) ÷ volume (m³)
-                </p>
-              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
-              {/* Step 1: Raw input */}
-              <div className="pt-3 border-t border-emerald-200">
-                <p className="text-xs font-bold text-gray-700 mb-2">
-                  Step 1 — Raw input
-                </p>
-                <div className="text-xs text-gray-700 grid grid-cols-2 gap-y-1 font-mono">
-                  <span>Length</span>
-                  <span className="text-right">
-                    {density.rawLength} {density.lengthUnit}
-                  </span>
-                  <span>Width</span>
-                  <span className="text-right">
-                    {density.rawWidth} {density.widthUnit}
-                  </span>
-                  <span>Thickness</span>
-                  <span className="text-right">
-                    {density.rawThickness} {density.thicknessUnit}
-                  </span>
-                  <span>Weight</span>
-                  <span className="text-right">
-                    {density.rawWeight} {density.weightUnit}
-                  </span>
+                {/* EXACT DENSITY CALCULATION */}
+                <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 space-y-4">
+                  
+                  <div className="text-center">
+                    <p className="text-sm font-bold text-gray-700 mb-1">
+                      EXACT DENSITY CALCULATION
+                    </p>
+                    <p className="text-3xl font-bold text-emerald-700">
+                      {density.densityKgM3 >= 1
+                        ? density.densityKgM3.toFixed(2)
+                        : density.densityKgM3.toPrecision(4)}
+                      <span className="text-lg"> kg/m³</span>
+                    </p>
+                    <p className="text-[11px] text-gray-500 mt-1 font-mono">
+                      Actual Weight ÷ Volume
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-emerald-200">
+                    <p className="text-xs font-bold text-gray-700 mb-2">
+                      Step 1 — Raw Input
+                    </p>
+                    <div className="text-xs text-gray-700 grid grid-cols-2 gap-y-1 font-mono">
+                      <span>Length</span>
+                      <span className="text-right">{density.rawLength} {density.lengthUnit}</span>
+
+                      <span>Width</span>
+                      <span className="text-right">{density.rawWidth} {density.widthUnit}</span>
+
+                      <span>Thickness</span>
+                      <span className="text-right">{density.rawThickness} {density.thicknessUnit}</span>
+
+                      <span>Weight</span>
+                      <span className="text-right">{density.rawWeight} {density.weightUnit}</span>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-emerald-200">
+                    <p className="text-xs font-bold text-gray-700 mb-2">
+                      Step 2 — Unit Conversion Factors
+                    </p>
+                    <div className="text-xs text-gray-700 grid grid-cols-2 gap-y-1 font-mono">
+                      <span>Length → m</span>
+                      <span className="text-right">× {density.lengthFactor}</span>
+
+                      <span>Width → m</span>
+                      <span className="text-right">× {density.widthFactor}</span>
+
+                      <span>Thickness → m</span>
+                      <span className="text-right">× {density.thicknessFactor}</span>
+
+                      <span>Weight → kg</span>
+                      <span className="text-right">× {density.weightFactor}</span>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-emerald-200">
+                    <p className="text-xs font-bold text-gray-700 mb-2">
+                      Step 3 — Converted Values
+                    </p>
+                    <div className="text-xs text-gray-700 grid grid-cols-2 gap-y-2 font-mono">
+                      <span>Length</span>
+                      <span className="text-right break-all">
+                        {density.rawLength} × {density.lengthFactor} = {density.lengthM.toFixed(6)} m
+                      </span>
+
+                      <span>Width</span>
+                      <span className="text-right break-all">
+                        {density.rawWidth} × {density.widthFactor} = {density.widthM.toFixed(6)} m
+                      </span>
+
+                      <span>Thickness</span>
+                      <span className="text-right break-all">
+                        {density.rawThickness} × {density.thicknessFactor} = {density.thicknessM.toFixed(6)} m
+                      </span>
+
+                      <span>Weight</span>
+                      <span className="text-right break-all">
+                        {density.rawWeight} × {density.weightFactor} = {density.weightKg.toFixed(6)} kg
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-emerald-200">
+                    <p className="text-xs font-bold text-gray-700 mb-2">
+                      Step 4 — Volume Calculation
+                    </p>
+                    <p className="text-xs text-gray-700 font-mono break-all leading-6">
+                      Volume = Length × Width × Thickness
+                      <br />
+                      = {density.lengthM.toFixed(6)} × {density.widthM.toFixed(6)} × {density.thicknessM.toFixed(6)}
+                      <br />
+                      = <strong>{density.volumeM3.toFixed(6)} m³</strong>
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-emerald-200">
+                    <p className="text-xs font-bold text-gray-700 mb-2">
+                      Step 5 — Exact Density
+                    </p>
+                    <p className="text-xs text-gray-700 font-mono break-all leading-6">
+                      Density = Weight ÷ Volume
+                      <br />
+                      = {density.weightKg.toFixed(6)} kg ÷ {density.volumeM3.toFixed(6)} m³
+                      <br />
+                      = <strong className="text-emerald-700">
+                        {density.densityKgM3 >= 1
+                          ? density.densityKgM3.toFixed(2)
+                          : density.densityKgM3.toPrecision(4)} kg/m³
+                      </strong>
+                    </p>
+                  </div>
+                </div>
+
+                {/* COSTING DENSITY CALCULATION — HIGHLIGHTED */}
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-100 via-orange-50 to-yellow-100 border-2 border-orange-400 shadow-lg space-y-4 relative overflow-hidden">
+
+                  <div className="text-center">
+                    <span className="inline-block px-3 py-1 rounded-full bg-orange-500 text-white text-[10px] font-bold tracking-wider mb-2">
+                      +8% WEIGHT ADDED
+                    </span>
+
+                    <p className="text-sm font-bold text-orange-900 mb-1">
+                      COSTING DENSITY CALCULATION
+                    </p>
+
+                    <p className="text-3xl font-extrabold text-orange-700">
+                      {density.costingDensityKgM3 >= 1
+                        ? density.costingDensityKgM3.toFixed(2)
+                        : density.costingDensityKgM3.toPrecision(4)}
+                      <span className="text-lg"> kg/m³</span>
+                    </p>
+
+                    <p className="text-[11px] text-orange-800 mt-1 font-mono">
+                      Adjusted Weight ÷ Volume
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-orange-300">
+                    <p className="text-xs font-bold text-orange-900 mb-2">
+                      Step 1 — Original Converted Values
+                    </p>
+
+                    <div className="text-xs text-gray-700 grid grid-cols-2 gap-y-2 font-mono">
+                      <span>Length</span>
+                      <span className="text-right">{density.lengthM.toFixed(6)} m</span>
+
+                      <span>Width</span>
+                      <span className="text-right">{density.widthM.toFixed(6)} m</span>
+
+                      <span>Thickness</span>
+                      <span className="text-right">{density.thicknessM.toFixed(6)} m</span>
+
+                      <span>Actual Weight</span>
+                      <span className="text-right">{density.weightKg.toFixed(6)} kg</span>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-orange-300">
+                    <p className="text-xs font-bold text-orange-900 mb-2">
+                      Step 2 — Add 8% to Weight
+                    </p>
+
+                    <p className="text-xs text-gray-700 font-mono break-all leading-6">
+                      Additional Weight = Actual Weight × 8%
+                      <br />
+                      = {density.weightKg.toFixed(6)} × 0.08
+                      <br />
+                      = <strong>{(density.weightKg * 0.08).toFixed(6)} kg</strong>
+                      <br /><br />
+
+                      Costing Weight = Actual Weight + Additional Weight
+                      <br />
+                      = {density.weightKg.toFixed(6)} + {(density.weightKg * 0.08).toFixed(6)}
+                      <br />
+                      = <strong className="text-orange-800">
+                        {density.costingWeightKg.toFixed(6)} kg
+                      </strong>
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-orange-300">
+                    <p className="text-xs font-bold text-orange-900 mb-2">
+                      Step 3 — Volume Calculation
+                    </p>
+
+                    <p className="text-xs text-gray-700 font-mono break-all leading-6">
+                      Volume = Length × Width × Thickness
+                      <br />
+                      = {density.lengthM.toFixed(6)} × {density.widthM.toFixed(6)} × {density.thicknessM.toFixed(6)}
+                      <br />
+                      = <strong>{density.volumeM3.toFixed(6)} m³</strong>
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-orange-300">
+                    <p className="text-xs font-bold text-orange-900 mb-2">
+                      Step 4 — Final Costing Density
+                    </p>
+
+                    <p className="text-xs text-gray-700 font-mono break-all leading-6">
+                      Costing Density = Costing Weight ÷ Volume
+                      <br />
+                      = {density.costingWeightKg.toFixed(6)} kg ÷ {density.volumeM3.toFixed(6)} m³
+                      <br />
+                      = <strong className="text-orange-700 text-base">
+                        {density.costingDensityKgM3 >= 1
+                          ? density.costingDensityKgM3.toFixed(2)
+                          : density.costingDensityKgM3.toPrecision(4)} kg/m³
+                      </strong>
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-orange-200/60 border border-orange-300">
+                    <p className="text-xs font-bold text-orange-900">
+                      Costing Weight = Actual Weight + 8%
+                    </p>
+                    <p className="text-xs text-orange-800 mt-1">
+                      Only the weight is increased. Sheet dimensions and volume remain unchanged.
+                    </p>
+                  </div>
+
                 </div>
               </div>
-
-              {/* Step 2: Unit factors */}
-              <div className="pt-3 border-t border-emerald-200">
-                <p className="text-xs font-bold text-gray-700 mb-2">
-                  Step 2 — Unit conversion factors
-                </p>
-                <div className="text-xs text-gray-700 grid grid-cols-2 gap-y-1 font-mono">
-                  <span>Length → m</span>
-                  <span className="text-right">× {density.lengthFactor}</span>
-                  <span>Width → m</span>
-                  <span className="text-right">× {density.widthFactor}</span>
-                  <span>Thickness → m</span>
-                  <span className="text-right">× {density.thicknessFactor}</span>
-                  <span>Weight → kg</span>
-                  <span className="text-right">× {density.weightFactor}</span>
-                </div>
-              </div>
-
-              {/* Step 3: Converted values */}
-              <div className="pt-3 border-t border-emerald-200">
-                <p className="text-xs font-bold text-gray-700 mb-2">
-                  Step 3 — Converted to SI units
-                </p>
-                <div className="text-xs text-gray-700 grid grid-cols-2 gap-y-1 font-mono">
-                  <span>Length</span>
-                  <span className="text-right">
-                    {density.rawLength} × {density.lengthFactor} ={" "}
-                    {density.lengthM.toFixed(6)} m
-                  </span>
-                  <span>Width</span>
-                  <span className="text-right">
-                    {density.rawWidth} × {density.widthFactor} ={" "}
-                    {density.widthM.toFixed(6)} m
-                  </span>
-                  <span>Thickness</span>
-                  <span className="text-right">
-                    {density.rawThickness} × {density.thicknessFactor} ={" "}
-                    {density.thicknessM.toFixed(6)} m
-                  </span>
-                  <span>Weight</span>
-                  <span className="text-right">
-                    {density.rawWeight} × {density.weightFactor} ={" "}
-                    {density.weightKg.toFixed(6)} kg
-                  </span>
-                </div>
-              </div>
-
-              {/* Step 4: Volume */}
-              <div className="pt-3 border-t border-emerald-200">
-                <p className="text-xs font-bold text-gray-700 mb-2">
-                  Step 4 — Volume
-                </p>
-                <p className="text-xs text-gray-700 font-mono break-all">
-                  Volume = Length × Width × Thickness
-                  <br />
-                  = {density.lengthM.toFixed(6)} × {density.widthM.toFixed(6)} ×{" "}
-                  {density.thicknessM.toFixed(6)}
-                  <br />
-                  = <span className="font-bold">{density.volumeM3.toFixed(6)} m³</span>
-                </p>
-              </div>
-
-              {/* Step 5: Density */}
-              <div className="pt-3 border-t border-emerald-200">
-                <p className="text-xs font-bold text-gray-700 mb-2">
-                  Step 5 — Density
-                </p>
-                <p className="text-xs text-gray-700 font-mono break-all">
-                  Density = Weight ÷ Volume
-                  <br />
-                  = {density.weightKg.toFixed(6)} kg ÷ {density.volumeM3.toFixed(6)} m³
-                  <br />
-                  ={" "}
-                  <span className="font-bold text-emerald-700">
-                    {density.densityKgM3 >= 1
-                      ? density.densityKgM3.toFixed(2)
-                      : density.densityKgM3.toPrecision(4)}{" "}
-                    kg/m³
-                  </span>
-                </p>
-              </div>
-
-          
             </motion.div>
           )}
+
         </motion.div>
       </div>
     </main>

@@ -2330,13 +2330,19 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
       onClick={() => navigate("/costing-calculator")}
       className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg transition-all duration-200"
     >
-      Costing Calculator
+      Thermocol Sheet Costing Calculator
     </button>
     <button
       onClick={() => navigate("/thermocol-density-calculator")}
       className="w-full flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg transition-all duration-200"
     >
       Thermocol Sheet Density Calculator
+    </button>
+      <button
+      onClick={() => navigate("/thermocol-molding-die-made-density-calculator")}
+      className="w-full flex items-center justify-center gap-2 bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg transition-all duration-200"
+    >
+      Thermocol Molding/Die Made Density Calculator
     </button>
   </div>
                   </DashboardCard>
@@ -2391,7 +2397,7 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
             </div>
           </DashboardSection>
 
-{userRoles.some(role => ["accounts", "admin"].includes(role)) && (
+{userRoles.some(role => ["accounts", "admin","dispatch"].includes(role)) && (
   <DashboardSection>
     <DashboardCard>
       <h3 className="text-2xl font-bold text-gray-900 text-center mb-6 flex items-center justify-center gap-3">
@@ -2630,7 +2636,6 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
 
 
 
-      {/* Product Rate Checker - Only for accounts role */}
 {/* Product Rate Checker - Only for accounts role */}
 {userRoles.some((role) =>
   ["admin", "sales", "accounts"].includes(role)
@@ -2685,6 +2690,19 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
           </div>
           <div className="text-purple-100 text-xs opacity-90">
             View / Edit / Delete Customer
+          </div>
+        </ActionButton>
+                <ActionButton
+          to="/balance-confirmations"
+          variant="success"
+          icon="📑"
+          className="h-full"
+        >
+          <div className="text-sm font-semibold mb-1">
+            All Balance Confirmations
+          </div>
+          <div className="text-green-100 text-xs opacity-90">
+            View all completed customer reconciliations
           </div>
         </ActionButton>
       </div>

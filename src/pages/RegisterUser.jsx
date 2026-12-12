@@ -1838,6 +1838,7 @@ const handleDeleteVisitingCard = async () => {
     )}
   </div>
    {/* ✅ Driving Licence Expiry — mandatory when designation === 'driver' */}
+   {designation === 'driver' && (
         <div className="mt-4">
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Driving Licence Expiry Date (Valid Till)
@@ -1854,6 +1855,7 @@ const handleDeleteVisitingCard = async () => {
             <p className="text-xs text-red-500 mt-1">Required for drivers</p>
           )}
         </div>
+   )}
 </div>
 </div>
     </div>

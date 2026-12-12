@@ -134,6 +134,8 @@ import ThermocolDensityCalculator from "../pages/ThermocolDensityCalculator";
 import ScopeOfWorkManager from "../pages/ScopeOfWorkManager";
 import BalanceConfirmation from "../pages/BalanceConfirmation";
 import TaxCompliances from "../pages/TaxCompliances";
+import AllBalanceConfirmations from "../pages/AllBalanceConfirmations";
+import ThermocolMoldingDensityCalculator from "../pages/ThermocolMoldingDensityCalculator";
 
 const Home = React.lazy(() => import("../pages/Home"));
 const Products = React.lazy(() => import("../pages/Products"));
@@ -263,6 +265,7 @@ export default function AppRoutes() {
   element={<BalanceConfirmation />}
 />
 <Route path="/thermocol-density-calculator" element={<ThermocolDensityCalculator />} />
+<Route path="/thermocol-molding-die-made-density-calculator" element={<ThermocolMoldingDensityCalculator />} />
 
 <Route path="/mold-die-list" element={<MoldDieList />} />
 <Route path="/add-edit-mold-die" element={<AddEditMoldDie />} />
@@ -434,7 +437,10 @@ export default function AppRoutes() {
             />
 
 <Route path="/tax-compliances" element={<TaxCompliances />} /> {/* ✅ NEW */}
-
+<Route
+  path="/balance-confirmations"
+  element={<AllBalanceConfirmations />}
+/>
 <Route
   path="/my-tasks/:taskId?"
   element={
