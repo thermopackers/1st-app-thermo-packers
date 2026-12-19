@@ -29,14 +29,20 @@ export default function AllBalanceConfirmations() {
       );
 
       setRecords(res.data.records || []);
-      setPagination(res.data.pagination);
+      setPagination(res.data.pagination || {
+        currentPage: 1,
+        totalPages: 1,
+        totalRecords: 0,
+        limit: PAGE_LIMIT
+      });
     } catch (err) {
       console.error("Balance confirmations error:", err);
 
       Swal.fire({
         icon: "error",
         title: "Failed to load",
-        text: err.response?.data?.error ||
+        text:
+          err.response?.data?.error ||
           "Unable to load balance confirmations"
       });
     } finally {
@@ -59,7 +65,11 @@ export default function AllBalanceConfirmations() {
   };
 
   const formatCurrency = (value) => {
-    return `₹${Number(value || 0).toLocaleString("en-IN", {
+    if (value === null || value === undefined || value === "") {
+      return "-";
+    }
+
+    return `₹${Number(value).toLocaleString("en-IN", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     })}`;
@@ -83,11 +93,30 @@ export default function AllBalanceConfirmations() {
     }
   };
 
+  const DocumentButton = ({ url, label }) => (
+    url ? (
+      <button
+        type="button"
+        onClick={() => viewFile(url)}
+        className="bg-blue-600 hover:bg-blue-700 text-white
+          px-3 py-2 rounded-lg text-xs whitespace-nowrap"
+      >
+        <span className="inline-flex items-center gap-1">
+          📄 {label}
+        </span>
+      </button>
+    ) : (
+      <span className="text-gray-400 text-xs whitespace-nowrap">
+        Not uploaded
+      </span>
+    )
+  );
+
   return (
     <>
       <InternalNavbar />
 
-      <div className="max-w-[1600px] mx-auto p-4 md:p-6">
+      <div className="max-w-[1800px] mx-auto p-4 md:p-6">
 
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center
@@ -99,7 +128,7 @@ export default function AllBalanceConfirmations() {
             </h1>
 
             <p className="text-sm text-gray-500 mt-2">
-              View all completed customer balance reconciliations.
+              View and manage all customer balance reconciliations.
             </p>
 
             <p className="text-sm text-blue-700 font-semibold mt-2">
@@ -107,12 +136,10 @@ export default function AllBalanceConfirmations() {
             </p>
           </div>
 
-        
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-xl shadow-sm border
-          overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
 
           {loading ? (
             <div className="p-12 text-center text-gray-500">
@@ -124,31 +151,45 @@ export default function AllBalanceConfirmations() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-[1500px] w-full text-sm">
+              <table className="min-w-[1700px] w-full text-sm">
 
                 <thead className="bg-gray-100 text-gray-700">
                   <tr>
-                    <th className="p-3 border text-left">Customer Name</th>
-                    <th className="p-3 border text-left">
-                      Customer Handled By
-                    </th>
                     <th className="p-3 border text-left">
                       Date of Reconciliation
                     </th>
-                    <th className="p-3 border text-right">
-                      Balance as per Customer (₹)
+
+                    <th className="p-3 border text-left">
+                      Customer Name
                     </th>
+
                     <th className="p-3 border text-right">
                       Balance as per Thermo Packers (₹)
                     </th>
+
                     <th className="p-3 border text-center">
-                      Upload Letter / A/C Statement
+                      Upload Letter / A/C Statement as per Thermo Packers
                     </th>
+
+                    <th className="p-3 border text-right">
+                      Balance as per Customer (₹)
+                    </th>
+
                     <th className="p-3 border text-left">
-                      Reconciliation Done By
+                      Customer Handled By
                     </th>
-                    <th className="p-3 border text-left">Remarks</th>
-                    <th className="p-3 border text-center">Actions</th>
+
+                    <th className="p-3 border text-center">
+                      Upload Letter / A/C Statement as per Thermo Packers
+                    </th>
+
+                    <th className="p-3 border text-left">
+                      Remarks
+                    </th>
+
+                    <th className="p-3 border text-center">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
 
@@ -158,50 +199,69 @@ export default function AllBalanceConfirmations() {
                       key={`${row.customerId}-${row._id}`}
                       className="hover:bg-blue-50 transition-colors"
                     >
-                      <td className="p-3 border font-semibold text-gray-800">
-                        {row.customerName || "-"}
-                      </td>
-
-                      <td className="p-3 border">
-                        {row.customerHandledBy || "-"}
-                      </td>
-
+                      {/* Date */}
                       <td className="p-3 border whitespace-nowrap">
                         {formatDate(row.dateOfReconciliation)}
                       </td>
 
-                      <td className="p-3 border text-right whitespace-nowrap">
-                        {formatCurrency(row.balanceAsPerCustomer)}
+                      {/* Customer Name */}
+                      <td className="p-3 border font-semibold text-gray-800">
+                        {row.customerName || "-"}
                       </td>
 
+                      {/* Customer Balance */}
+                      <td className="p-3 border text-right whitespace-nowrap">
+                        <div className="flex flex-col items-end gap-1">
+                          <span className="font-semibold">
+                            {formatCurrency(row.balanceAsPerCustomer)}
+                          </span>
+
+                          {row.customerBalanceLocked && (
+                            <span className="text-[10px] text-green-700
+                              bg-green-50 border border-green-200
+                              rounded-full px-2 py-0.5">
+                              🔒 Locked
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Customer Document */}
+                      <td className="p-3 border text-center">
+                        <DocumentButton
+                          url={row.customerLetterFile}
+                          label="View Customer Document"
+                        />
+                      </td>
+
+                      {/* Thermo Packers Balance */}
                       <td className="p-3 border text-right whitespace-nowrap">
                         {formatCurrency(row.balanceAsPerThermoPackers)}
                       </td>
 
-                      <td className="p-3 border text-center">
-                        {row.letterFile ? (
-                          <button
-                            onClick={() => viewFile(row.letterFile)}
-                            className="bg-blue-600 hover:bg-blue-700
-                              text-white px-3 py-2 rounded-lg text-xs"
-                          >
-                            View Document
-                          </button>
-                        ) : (
-                          <span className="text-gray-400">Not uploaded</span>
-                        )}
-                      </td>
-
+                      {/* Customer Handled By */}
                       <td className="p-3 border">
-                        {row.reconcilationDoneBy || "-"}
+                        {row.customerHandledBy || "-"}
                       </td>
 
-                      <td className="p-3 border max-w-[220px] whitespace-normal">
+                      {/* Thermo Packers Document */}
+                      <td className="p-3 border text-center">
+                        <DocumentButton
+                          url={row.thermoPackersLetterFile}
+                          label="View Thermo Packers Document"
+                        />
+                      </td>
+
+                      {/* Remarks */}
+                      <td className="p-3 border max-w-[250px]
+                        whitespace-normal break-words">
                         {row.remarks || "-"}
                       </td>
 
+                      {/* Actions */}
                       <td className="p-3 border text-center">
                         <button
+                          type="button"
                           onClick={() =>
                             navigate(
                               `/customers/${row.customerId}/balance-confirmation`
@@ -243,8 +303,8 @@ export default function AllBalanceConfirmations() {
                   ← Previous
                 </button>
 
-                <span className="px-3 py-2 bg-blue-50
-                  text-blue-700 rounded-lg font-semibold">
+                <span className="px-3 py-2 bg-blue-50 text-blue-700
+                  rounded-lg font-semibold">
                   {pagination.currentPage}
                 </span>
 

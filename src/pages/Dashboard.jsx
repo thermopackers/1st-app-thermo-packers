@@ -70,6 +70,9 @@ const [searchLoading, setSearchLoading] = useState(false);
   const [invitationLink, setInvitationLink] = useState(null);
   const [expiringFactoryCertificates, setExpiringFactoryCertificates] = useState([]);
   const [notifications, setNotifications] = useState([]);
+
+const [unclearBalanceNotifications, setUnclearBalanceNotifications] =
+  useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -90,6 +93,7 @@ const [showHolidays, setShowHolidays] = useState(false);
 const [holidayYearLabel, setHolidayYearLabel] = useState(
   new Date().getFullYear().toString()
 );
+const [scopeDetails, setScopeDetails] = useState([]);
 // Add these new state variables
 const [expiringAirReceiverCertificates, setExpiringAirReceiverCertificates] = useState([]);
 const [expiringManualChainPullyCertificates, setExpiringManualChainPullyCertificates] = useState([]);
@@ -208,6 +212,58 @@ useEffect(() => {
   fetchHolidayYear();
 }, [user]);
 
+
+
+// Fetch overdue / unclear balance confirmation notifications
+useEffect(() => {
+  if (!user) return;
+
+  const roles = parseUserRoles(user);
+
+  if (
+    !roles.includes("accounts") &&
+    !roles.includes("sales")
+  ) {
+    setUnclearBalanceNotifications([]);
+    return;
+  }
+
+  let isMounted = true;
+
+  const fetchUnclearBalanceNotifications = async () => {
+    try {
+      const res = await axiosInstance.get(
+        "/customers/balance-confirmations/unclear-notifications"
+      );
+
+      if (isMounted) {
+        setUnclearBalanceNotifications(
+          res.data.notifications || []
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Failed to fetch unclear balance notifications:",
+        error
+      );
+    }
+  };
+
+  fetchUnclearBalanceNotifications();
+
+  const interval = setInterval(
+    fetchUnclearBalanceNotifications,
+    5 * 60 * 1000
+  );
+
+  return () => {
+    isMounted = false;
+    clearInterval(interval);
+  };
+}, [user]);
+
+
+
 // Fetch ALL expiring certificates in one API call
 useEffect(() => {
   if (!user) return;
@@ -231,6 +287,41 @@ useEffect(() => {
   
   fetchAllExpiringCertificates();
 }, [user]);
+
+// Fetch Scope of Work details, including descriptions
+useEffect(() => {
+  if (!showScopeOfWork) return;
+
+  let isMounted = true;
+
+  const fetchScopeDetails = async () => {
+    try {
+      const res = await axiosInstance.get("/scope-of-work");
+
+      const data = Array.isArray(res.data)
+        ? res.data
+        : Array.isArray(res.data?.scopes)
+          ? res.data.scopes
+          : [];
+
+      if (isMounted) {
+        setScopeDetails(data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch Scope of Work details:", error);
+
+      if (isMounted) {
+        setScopeDetails([]);
+      }
+    }
+  };
+
+  fetchScopeDetails();
+
+  return () => {
+    isMounted = false;
+  };
+}, [showScopeOfWork]);
 
 // ✅ Fetch drivers whose driving licence is expiring (≤ 30 days or already expired)
 useEffect(() => {
@@ -1176,6 +1267,93 @@ const BirthdayNotification = ({ birthdayUsers, onClose, currentUser }) => {
 {/* Collapsible Daily Todo List */}
 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
   <DailyTodoList userId={user?._id} />
+
+{/* Balance Confirmation Notifications */}
+{(userRoles.includes("accounts") ||
+  userRoles.includes("sales")) &&
+  unclearBalanceNotifications.length > 0 && (
+    <motion.div
+      className="mt-5 mb-5 bg-red-50 border border-red-200
+        rounded-xl shadow-sm overflow-hidden"
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <div className="flex items-center justify-between
+        flex-wrap gap-3 p-4 bg-red-100 border-b border-red-200">
+
+        <div className="flex items-center gap-3">
+          <span className="text-2xl">⚠️</span>
+
+          <div>
+            <h3 className="font-bold text-red-800 text-lg">
+              Balance Confirmation Alerts
+            </h3>
+
+            <p className="text-sm text-red-700">
+              Customers whose balance confirmation is still unclear
+              after 15 days.
+            </p>
+          </div>
+        </div>
+
+        <span className="bg-red-600 text-white rounded-full
+          px-3 py-1 text-sm font-bold">
+          {unclearBalanceNotifications.length} Pending
+        </span>
+      </div>
+
+      <div className="p-4 space-y-3">
+        {unclearBalanceNotifications.map((item) => (
+          <div
+            key={item.entryId}
+            className="bg-white border border-red-100
+              rounded-lg p-4 flex flex-col md:flex-row
+              md:items-center justify-between gap-3"
+          >
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-red-800">
+                {item.message}
+              </p>
+
+              <p className="text-xs text-gray-600 mt-2">
+                Date of Reconciliation:{" "}
+                {new Date(
+                  item.dateOfReconciliation
+                ).toLocaleDateString("en-IN")}
+              </p>
+
+              <p className="text-xs text-red-600 font-semibold mt-1">
+                {item.daysPassed} days since reconciliation
+              </p>
+
+              <p className="text-xs text-gray-600 mt-1">
+                Customer Balance:{" "}
+                {item.balanceAsPerCustomer ?? "Not entered"}
+                {" | "}
+                Thermo Packers Balance:{" "}
+                {item.balanceAsPerThermoPackers ?? "Not entered"}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                navigate(
+                  `/customers/${item.customerId}/balance-confirmation`
+                )
+              }
+              className="bg-red-600 hover:bg-red-700
+                text-white px-4 py-2 rounded-lg text-sm
+                font-semibold whitespace-nowrap"
+            >
+              View / Resolve
+            </button>
+          </div>
+        ))}
+      </div>
+    </motion.div>
+  )}
+
   {/* Boiler Certificate Expiry Alert */}
 {expiringCertificates.length > 0 && (
   <motion.div
@@ -1456,7 +1634,7 @@ const BirthdayNotification = ({ birthdayUsers, onClose, currentUser }) => {
   </motion.div>
 )}
 {/* ✅ Driving Licence Expiry Alert (Drivers) */}
-{expiringDrivingLicences.length > 0 && (
+{userRoles.includes("accounts") && expiringDrivingLicences.length > 0 && (
   <motion.div
     className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4"
     initial={{ opacity: 0, y: -20 }}
@@ -1868,7 +2046,7 @@ const BirthdayNotification = ({ birthdayUsers, onClose, currentUser }) => {
                 </DashboardSection>
               )}
 
-             {userRoles.some(role => ["guard"].includes(role)) && (
+             {userRoles.some(role => ["guard", "production"].includes(role)) && (
     <DashboardSection>
       <DashboardCard>
         <h3 className="text-2xl font-bold text-gray-900 text-center mb-6 flex items-center justify-center gap-3">
@@ -2848,10 +3026,14 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
           </div>
         </ActionButton>
 
+       
+
         <motion.div
           whileHover={{ scale: 1.02 }}
         >
-            <div className="flex flex-col items-center text-center">
+                      <div className="flex flex-col items-center text-center gap-4">
+
+           <div className="flex flex-col items-center text-center">
                       <ActionButton to="/esic">
               <div className="text-3xl mb-3">📑</div>
               <div className="text-lg font-semibold mb-2">
@@ -2862,11 +3044,6 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
               </div>
                </ActionButton>
             </div>
-        </motion.div>
-
-        <motion.div
-          whileHover={{ scale: 1.02 }}
-        >
             <div className="flex flex-col items-center text-center">
               <ActionButton to="/epfo">
               <div className="text-3xl mb-3">📑</div>
@@ -2878,7 +3055,9 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
               </div>
               </ActionButton>
             </div>
+            </div>
         </motion.div>
+  
 
         <motion.div
           className="opacity-60 cursor-not-allowed md:col-span-2"
@@ -2896,6 +3075,39 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
             </div>
           </div>
         </motion.div>
+        <motion.div
+          whileHover={{ scale: 1.02 }}
+        >
+            <div className="flex flex-col items-center text-center gap-4">
+                             
+
+                <ActionButton
+                  onClick={() => navigate("/labour-welfare-fund")}
+                  variant="emerald"
+                  icon="👷"
+                >
+                  <div className="text-base font-semibold mb-2">
+                    Labour Welfare Fund
+                  </div>
+                  <div className="text-emerald-100 text-sm opacity-90">
+                    (To be paid once a year) Challan & Payment Receipts 1st April to 31st March of every year
+                  </div>
+                </ActionButton>
+
+                <ActionButton
+                  onClick={() => navigate("/annual-return")}
+                  variant="cyan"
+                  icon="📊"
+                >
+                  <div className="text-base font-semibold mb-2">
+                    Annual Return
+                  </div>
+                  <div className="text-cyan-100 text-sm opacity-90">
+                    (To be paid once a year) Challan & Payment Receipts
+                  </div>
+                </ActionButton>
+              </div>
+                      </motion.div>
       </div>
     </DashboardCard>
   </DashboardSection>
@@ -3423,31 +3635,58 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
                     You are assigned the following responsibilities. Please ensure timely and accurate completion.
                   </p>
 
-                  <ul className="space-y-2.5">
-                    {user.scopeOfWork.map((s, idx) => (
-                      <motion.li
-                        key={idx}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: idx * 0.03 }}
-                        className="group flex items-start gap-3 p-3 rounded-xl 
-                                   bg-gradient-to-r from-indigo-50 to-blue-50 
-                                   border border-indigo-100 
-                                   hover:from-indigo-100 hover:to-blue-100 
-                                   hover:border-indigo-200 transition-all"
-                      >
-                        <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white 
-                                         flex items-center justify-center text-xs font-bold 
-                                         flex-shrink-0 shadow-sm group-hover:scale-110 transition-transform">
-                          {idx + 1}
-                        </span>
-                        <span className="text-sm text-gray-800 font-medium leading-snug pt-0.5 break-words">
-                          {s}
-                        </span>
-                        <span className="ml-auto text-green-500 text-lg flex-shrink-0">✓</span>
-                      </motion.li>
-                    ))}
-                  </ul>
+                 
+<ul className="space-y-3">
+  {user.scopeOfWork.map((s, idx) => {
+    const scope = scopeDetails.find(
+      (item) => item.name === s
+    );
+
+    return (
+      <motion.li
+        key={`${s}-${idx}`}
+        initial={{ opacity: 0, x: -8 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ delay: idx * 0.03 }}
+        className="group flex items-start gap-3 p-4 rounded-xl
+                   bg-gradient-to-r from-indigo-50 to-blue-50
+                   border border-indigo-100
+                   hover:from-indigo-100 hover:to-blue-100
+                   hover:border-indigo-200 transition-all"
+      >
+        {/* Responsibility Number */}
+        <span
+          className="w-7 h-7 rounded-lg bg-indigo-600 text-white
+                     flex items-center justify-center text-xs font-bold
+                     flex-shrink-0 shadow-sm
+                     group-hover:scale-110 transition-transform"
+        >
+          {idx + 1}
+        </span>
+
+        {/* Name and Description */}
+        <div className="flex-1 min-w-0">
+          <h4 className="text-sm text-gray-800 font-semibold leading-snug break-words">
+            {s}
+          </h4>
+
+          <p className="mt-1.5 text-xs sm:text-sm text-gray-600
+                        leading-relaxed whitespace-pre-wrap break-words">
+            {scope?.description?.trim()
+              ? scope.description
+              : "No description available for this responsibility."}
+          </p>
+        </div>
+
+        {/* Indicator */}
+        <span className="text-green-500 text-lg flex-shrink-0">
+          ✓
+        </span>
+      </motion.li>
+    );
+  })}
+</ul>
+
                 </>
               ) : (
                 <div className="text-center py-10 sm:py-14">

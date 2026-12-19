@@ -269,7 +269,7 @@ const sortByPunchTime = (data) => {
   };
 
   // If not guard, show access denied
-  if (!userRoles.includes("guard")) {
+  if (!userRoles.includes("guard") && !userRoles.includes("production")) {
     return (
       <>
         <InternalNavbar />
@@ -277,7 +277,7 @@ const sortByPunchTime = (data) => {
           <div className="bg-red-50 p-8 rounded-2xl text-center">
             <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
             <h2 className="text-2xl font-bold text-red-700 mb-2">Access Denied</h2>
-            <p className="text-red-600">Only guards can access this page</p>
+            <p className="text-red-600">Only guards and production staff can access this page</p>
           </div>
         </div>
       </>

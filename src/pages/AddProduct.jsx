@@ -12,10 +12,13 @@ const [polybagOptions, setPolybagOptions] = useState([]);
 // Sales categories dropdown
 const [salesCategories, setSalesCategories] = useState([]);
 const [loadingSalesCategories, setLoadingSalesCategories] = useState(false);
-  const [purchaseProducts, setPurchaseProducts] = useState([]);
+   const [purchaseProducts, setPurchaseProducts] = useState([]);
   const [loadingPurchaseProducts, setLoadingPurchaseProducts] = useState(false);
+  const [purchaseProductSearch, setPurchaseProductSearch] = useState("");
+  const [showPurchaseProductDropdown, setShowPurchaseProductDropdown] = useState(false);
   const [allSalesProducts, setAllSalesProducts] = useState([]);
   const [loadingSalesProducts, setLoadingSalesProducts] = useState(false);
+  const [isSearchingPurchaseProduct, setIsSearchingPurchaseProduct] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -395,28 +398,102 @@ const handleSubmit = async (e) => {
             <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 space-y-4">
               <h3 className="font-bold text-blue-700">Link to Purchase Product</h3>
               
-              <div>
+                       <div className="relative">
                 <label className="block text-gray-700 font-semibold mb-2">
                   Select Purchase Product to Link *
                 </label>
-                <select
-                  name="linkedPurchaseProductId"
+
+                {/* Hidden required input to keep native validation working */}
+                <input
+                  type="text"
                   value={formData.linkedPurchaseProductId}
-                  onChange={handleChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg bg-white"
                   required={formData.isNonThermocol}
-                >
-                  <option value="">Select Purchase Product</option>
-                  {loadingPurchaseProducts ? (
-                    <option disabled>Loading products...</option>
-                  ) : (
-                    purchaseProducts.map((product) => (
-                      <option key={product._id} value={product._id}>
-                        {product.name} {product.unit ? `(${product.unit})` : ''}
-                      </option>
-                    ))
-                  )}
-                </select>
+                  onChange={() => {}}
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+
+                              <input
+                  type="text"
+                  placeholder="Search Purchase Product..."
+                  value={
+                    isSearchingPurchaseProduct
+                      ? purchaseProductSearch
+                      : (() => {
+                          const selected = purchaseProducts.find(
+                            (p) => p._id === formData.linkedPurchaseProductId
+                          );
+                          return selected
+                            ? `${selected.name} ${selected.unit ? `(${selected.unit})` : ''}`
+                            : "";
+                        })()
+                  }
+                  onFocus={() => {
+                    setShowPurchaseProductDropdown(true);
+                    setIsSearchingPurchaseProduct(true);
+                    setPurchaseProductSearch("");
+                  }}
+                  onChange={(e) => {
+                    setPurchaseProductSearch(e.target.value);
+                    setIsSearchingPurchaseProduct(true);
+                    setShowPurchaseProductDropdown(true);
+                  }}
+                  onBlur={() =>
+                    setTimeout(() => {
+                      setShowPurchaseProductDropdown(false);
+                      setIsSearchingPurchaseProduct(false);
+                      setPurchaseProductSearch("");
+                    }, 150)
+                  }
+                  className="w-full p-3 border border-gray-300 rounded-lg bg-white"
+                />
+
+                {showPurchaseProductDropdown && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    {loadingPurchaseProducts ? (
+                      <div className="p-3 text-gray-500">Loading products...</div>
+                    ) : (
+                      (() => {
+                        const filtered = purchaseProducts.filter((p) =>
+                          `${p.name} ${p.unit ? `(${p.unit})` : ''}`
+                            .toLowerCase()
+                            .includes(purchaseProductSearch.toLowerCase())
+                        );
+                        if (filtered.length === 0) {
+                          return (
+                            <div className="p-3 text-gray-500">
+                              No products found
+                            </div>
+                          );
+                        }
+                        return filtered.map((product) => (
+                                                  <div
+                            key={product._id}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setFormData((prev) => ({
+                                ...prev,
+                                linkedPurchaseProductId: product._id,
+                              }));
+                              setPurchaseProductSearch("");
+                              setIsSearchingPurchaseProduct(false);
+                              setShowPurchaseProductDropdown(false);
+                            }}
+                            className={`p-3 cursor-pointer hover:bg-blue-50 ${
+                              formData.linkedPurchaseProductId === product._id
+                                ? "bg-blue-100 font-semibold"
+                                : ""
+                            }`}
+                          >
+                            {product.name} {product.unit ? `(${product.unit})` : ''}
+                          </div>
+                        ));
+                      })()
+                    )}
+                  </div>
+                )}
+
                 <p className="text-sm text-gray-500 mt-1">
                   Select the purchase product whose price will be used for this sales product
                 </p>

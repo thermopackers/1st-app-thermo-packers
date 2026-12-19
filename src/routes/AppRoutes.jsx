@@ -136,6 +136,8 @@ import BalanceConfirmation from "../pages/BalanceConfirmation";
 import TaxCompliances from "../pages/TaxCompliances";
 import AllBalanceConfirmations from "../pages/AllBalanceConfirmations";
 import ThermocolMoldingDensityCalculator from "../pages/ThermocolMoldingDensityCalculator";
+import LabourWelfareFund from "../pages/LabourWelfareFund";
+import AnnualReturn from "../pages/AnnualReturn";
 
 const Home = React.lazy(() => import("../pages/Home"));
 const Products = React.lazy(() => import("../pages/Products"));
@@ -396,6 +398,8 @@ export default function AppRoutes() {
 <Route path="/factory-monthly-reports" element={<FactoryMonthlyReports />} />
 <Route path="/maintenance/transformer" element={<TransformerMaintenance />} />
 <Route path="/scope-of-work-manager" element={<ScopeOfWorkManager />} />
+<Route path="/labour-welfare-fund" element={<LabourWelfareFund />} />
+<Route path="/annual-return" element={<AnnualReturn />} />
 
             <Route
               path="/asset-management"
@@ -773,7 +777,7 @@ export default function AppRoutes() {
 <Route 
   path="/guard-attendance" 
   element={
-    <ProtectedRoute allowedRoles={["guard", "admin", "accounts"]}>
+    <ProtectedRoute allowedRoles={["guard", "admin", "accounts", "production"]}>
       <PageWrapper>
         <ErrorBoundary>
           <GuardAttendance />
@@ -785,7 +789,7 @@ export default function AppRoutes() {
 <Route 
   path="/guard-attendance-history" 
   element={
-    <ProtectedRoute allowedRoles={["guard", "admin", "accounts"]}>
+    <ProtectedRoute allowedRoles={["guard", "admin", "accounts", "production"]}>
       <PageWrapper>
         <GuardAttendanceHistory />
       </PageWrapper>

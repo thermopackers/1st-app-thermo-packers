@@ -11,8 +11,9 @@ const ScopeOfWorkManager = () => {
   const [scopes, setScopes] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [newScopeName, setNewScopeName] = useState("");
-  const [saving, setSaving] = useState(false);
+const [newScopeName, setNewScopeName] = useState("");
+const [newScopeDescription, setNewScopeDescription] = useState("");
+const [saving, setSaving] = useState(false);
 
   // ---------- FETCH ----------
   const fetchAll = async () => {
@@ -37,43 +38,106 @@ const ScopeOfWorkManager = () => {
   }, []);
 
   // ---------- MASTER LIST CRUD ----------
-  const handleCreate = async () => {
-    if (!newScopeName.trim()) return;
-    try {
-      setSaving(true);
-      await axiosInstance.post("/scope-of-work", {
-        name: newScopeName.trim(),
-      });
-      toast.success("Scope of work added");
-      setNewScopeName("");
-      fetchAll();
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to add");
-    } finally {
-      setSaving(false);
-    }
-  };
+const handleCreate = async () => {
+  if (!newScopeName.trim()) return;
 
-  const handleRename = async (scope) => {
-    const { value } = await Swal.fire({
-      title: "Rename Scope of Work",
-      input: "text",
-      inputValue: scope.name,
-      showCancelButton: true,
-      confirmButtonColor: "#4f46e5",
-      inputValidator: (v) => (!v || !v.trim() ? "Name required" : null),
+  try {
+    setSaving(true);
+
+    await axiosInstance.post("/scope-of-work", {
+      name: newScopeName.trim(),
+      description: newScopeDescription.trim(),
     });
-    if (!value) return;
-    try {
-      await axiosInstance.put(`/scope-of-work/${scope._id}`, {
-        name: value.trim(),
-      });
-      toast.success("Renamed");
-      fetchAll();
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to rename");
-    }
-  };
+
+    toast.success("Scope of work added");
+
+    setNewScopeName("");
+    setNewScopeDescription("");
+
+    fetchAll();
+  } catch (err) {
+    toast.error(err.response?.data?.message || "Failed to add");
+  } finally {
+    setSaving(false);
+  }
+};
+
+ const handleRename = async (scope) => {
+  const { value } = await Swal.fire({
+    title: "Edit Scope of Work",
+    html: `
+      <div style="text-align:left; margin-top:15px;">
+        <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
+          Scope of Work Name
+        </label>
+
+       <input
+  id="swal-scope-name"
+  class="swal2-input"
+  placeholder="Enter scope name"
+  style="width:85%; margin:0 0 16px;"
+/>
+
+        <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
+          Description
+        </label>
+
+        <textarea
+          id="swal-scope-description"
+          class="swal2-textarea"
+          placeholder="Enter scope description..."
+          style="width:85%; height:120px; margin:0;"
+        ></textarea>
+      </div>
+    `,
+    showCancelButton: true,
+    confirmButtonText: "Save Changes",
+    confirmButtonColor: "#4f46e5",
+    cancelButtonColor: "#6b7280",
+    focusConfirm: false,
+
+  didOpen: () => {
+  document.getElementById("swal-scope-name").value = scope.name || "";
+
+  document.getElementById("swal-scope-description").value =
+    scope.description || "";
+},
+
+    preConfirm: () => {
+      const name = document
+        .getElementById("swal-scope-name")
+        .value.trim();
+
+      const description = document
+        .getElementById("swal-scope-description")
+        .value.trim();
+
+      if (!name) {
+        Swal.showValidationMessage("Scope name is required");
+        return false;
+      }
+
+      return { name, description };
+    },
+  });
+
+  if (!value) return;
+
+  try {
+    await axiosInstance.put(`/scope-of-work/${scope._id}`, {
+      name: value.name,
+      description: value.description,
+    });
+
+    toast.success("Scope of work updated successfully");
+
+    fetchAll();
+  } catch (err) {
+    toast.error(
+      err.response?.data?.message || "Failed to update scope of work"
+    );
+  }
+};
 
   const handleDelete = async (scope) => {
     const confirm = await Swal.fire({
@@ -264,67 +328,119 @@ const ScopeOfWorkManager = () => {
               🗂️ Master List of Scope of Works ({scopes.length})
             </h2>
 
-            <div className="flex flex-col sm:flex-row gap-2 mb-4">
-              <input
-                type="text"
-                placeholder="Add new scope of work..."
-                value={newScopeName}
-                onChange={(e) => setNewScopeName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleCreate()}
-                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"
-              />
-              <button
-                onClick={handleCreate}
-                disabled={saving || !newScopeName.trim()}
-                className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-5 py-2 rounded-lg font-semibold text-sm transition"
-              >
-                {saving ? "Adding..." : "+ Add"}
-              </button>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
 
-            <div className="flex flex-wrap gap-2">
-              {scopes.length === 0 && (
-                <p className="text-sm text-gray-400 italic">
-                  No scope of works yet. Add your first one above.
-                </p>
-              )}
-              {scopes.map((s) => {
-                const usage = users.reduce(
-                  (count, u) =>
-                    (u.scopeOfWork || []).includes(s.name) ? count + 1 : count,
-                  0
-                );
-                return (
-                  <motion.div
-                    key={s._id}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm border bg-indigo-50 border-indigo-200"
-                  >
-                    <span className="font-medium text-indigo-800">
-                      {s.name}
-                    </span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-indigo-200 text-indigo-700">
-                      {usage} user{usage === 1 ? "" : "s"}
-                    </span>
-                    <button
-                      onClick={() => handleRename(s)}
-                      title="Rename"
-                      className="text-indigo-500 hover:text-indigo-700 ml-1 text-xs"
-                    >
-                      ✏️
-                    </button>
-                    <button
-                      onClick={() => handleDelete(s)}
-                      title="Delete"
-                      className="text-red-500 hover:text-red-700 text-xs"
-                    >
-                      ✕
-                    </button>
-                  </motion.div>
-                );
-              })}
-            </div>
+  {/* Scope Name */}
+  <input
+    type="text"
+    placeholder="Enter scope of work name..."
+    value={newScopeName}
+    onChange={(e) => setNewScopeName(e.target.value)}
+    onKeyDown={(e) => {
+      if (e.key === "Enter") handleCreate();
+    }}
+    className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"
+  />
+
+  {/* Scope Description */}
+  <textarea
+    placeholder="Enter scope description..."
+    value={newScopeDescription}
+    onChange={(e) => setNewScopeDescription(e.target.value)}
+    rows={2}
+    className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-400 outline-none resize-y"
+  />
+
+</div>
+
+<div className="flex justify-end mb-5">
+  <button
+    onClick={handleCreate}
+    disabled={saving || !newScopeName.trim()}
+    className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition"
+  >
+    {saving ? "Adding..." : "+ Add Scope of Work"}
+  </button>
+</div>
+
+           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+
+  {scopes.length === 0 && (
+    <p className="text-sm text-gray-400 italic col-span-full">
+      No scope of works yet. Add your first one above.
+    </p>
+  )}
+
+  {scopes.map((s) => {
+    const usage = users.reduce(
+      (count, u) =>
+        (u.scopeOfWork || []).includes(s.name)
+          ? count + 1
+          : count,
+      0
+    );
+
+    return (
+      <motion.div
+        key={s._id}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 hover:shadow-md transition-shadow"
+      >
+
+        {/* Scope Header */}
+        <div className="flex items-start justify-between gap-2">
+
+          <div className="min-w-0">
+            <h3 className="font-bold text-indigo-900 text-sm break-words">
+              {s.name}
+            </h3>
+
+            <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-indigo-200 text-indigo-700">
+              {usage} user{usage === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center gap-2 shrink-0">
+
+            <button
+              onClick={() => handleRename(s)}
+              title="Edit scope and description"
+              className="text-indigo-600 hover:text-indigo-800 text-sm"
+            >
+              ✏️
+            </button>
+
+            <button
+              onClick={() => handleDelete(s)}
+              title="Delete"
+              className="text-red-500 hover:text-red-700 text-sm"
+            >
+              ✕
+            </button>
+
+          </div>
+        </div>
+
+        {/* Description */}
+        <div className="mt-3 pt-3 border-t border-indigo-200">
+
+          <p className="text-[11px] font-semibold text-indigo-700 mb-1">
+            DESCRIPTION
+          </p>
+
+          <p className="text-xs text-gray-600 whitespace-pre-wrap break-words leading-relaxed">
+            {s.description || "No description added yet."}
+          </p>
+
+        </div>
+
+      </motion.div>
+    );
+  })}
+
+</div>
           </div>
 
           {/* RESPONSIBILITY TABLE */}

@@ -26,9 +26,13 @@ export default function ProductRateChecker() {
   const [linkedPurchaseProduct, setLinkedPurchaseProduct] = useState(null);
   const [loadingLinkedProduct, setLoadingLinkedProduct] = useState(false);
   
-  // ✅ NEW: Customer required quantity
-  const [customerRequiredQty, setCustomerRequiredQty] = useState("");
-  const [qtyError, setQtyError] = useState("");
+// ✅ NEW: Customer required quantity
+const [customerRequiredQty, setCustomerRequiredQty] = useState("");
+const [qtyError, setQtyError] = useState("");
+
+// ✅ Independent weight for Price Checker (in grams)
+// This never modifies the actual product weight.
+const [priceCheckerWeight, setPriceCheckerWeight] = useState("");
 
   // Customer and freight related states
   const [customers, setCustomers] = useState([]);
@@ -131,26 +135,34 @@ export default function ProductRateChecker() {
       setSelectedProduct(null);
       setCustomerRequiredQty("");
       setQtyError("");
+        setPriceCheckerWeight("");
       return;
     }
     
     searchProducts(term);
   };
 
-  const handleProductSelect = (product) => {
-    setSelectedProduct(product);
-    setSearchTerm(product.name);
-    setShowResults(false);
-    setProducts([]);
-    setCustomerRequiredQty("");
-    setQtyError("");
-    
-    if (product.isNonThermocol && product.linkedPurchaseProductId) {
-      fetchLinkedPurchaseProduct(product.linkedPurchaseProductId);
-    } else {
-      setLinkedPurchaseProduct(null);
-    }
-  };
+const handleProductSelect = (product) => {
+  setSelectedProduct(product);
+  setSearchTerm(product.name);
+  setShowResults(false);
+  setProducts([]);
+  setCustomerRequiredQty("");
+  setQtyError("");
+
+  // ✅ Initialize independent Price Checker weight in grams
+  setPriceCheckerWeight(
+    product.weight && parseFloat(product.weight) > 0
+      ? String(parseFloat(product.weight) * 1000)
+      : ""
+  );
+
+  if (product.isNonThermocol && product.linkedPurchaseProductId) {
+    fetchLinkedPurchaseProduct(product.linkedPurchaseProductId);
+  } else {
+    setLinkedPurchaseProduct(null);
+  }
+};
 
   const handleQtyChange = (e) => {
     const value = e.target.value;
@@ -552,8 +564,8 @@ export default function ProductRateChecker() {
     }
   };
 
-  const calculatePrice = (product) => {
-    if (!product) return null;
+const calculatePrice = (product, weightOverrideGrams = "") => {
+      if (!product) return null;
     
     let conversionRate = 0;
     let purchasePrice = 0;
@@ -580,16 +592,26 @@ export default function ProductRateChecker() {
       totalPerKg = rmRate + conversionRate;
     }
     
-    let weightInKg = 0;
-    let weightInGrams = 0;
-    
-    if (product.weight) {
-      const num = parseFloat(product.weight);
-      if (!isNaN(num)) {
-        weightInKg = num;
-        weightInGrams = num * 1000;
-      }
-    }
+  // ✅ Use independent Price Checker weight when provided.
+// Actual product.weight remains completely untouched.
+let weightInKg = 0;
+let weightInGrams = 0;
+
+if (weightOverrideGrams !== "") {
+  const num = parseFloat(weightOverrideGrams);
+
+  if (!isNaN(num) && num >= 0) {
+    weightInGrams = num;
+    weightInKg = num / 1000;
+  }
+} else if (product.weight) {
+  const num = parseFloat(product.weight);
+
+  if (!isNaN(num)) {
+    weightInKg = num;
+    weightInGrams = num * 1000;
+  }
+}
     
     const unit = product.unit?.toLowerCase() || "";
     const isKgUnit = unit === "kg" || unit === "kgs";
@@ -663,8 +685,10 @@ export default function ProductRateChecker() {
       }))
     : [];
 
-  const result = selectedProduct ? calculatePrice(selectedProduct) : null;
-
+const result = selectedProduct
+  ? calculatePrice(selectedProduct, priceCheckerWeight)
+  : null;
+  
   // ✅ Check if customer required quantity exceeds capacity
   const checkQtyCapacity = () => {
     if (!customerRequiredQty || !result) return null;
@@ -806,30 +830,73 @@ export default function ProductRateChecker() {
                 <span className="text-gray-500 text-xs">Unit:</span>
                 <span className="ml-1 font-medium text-xs">{selectedProduct.unit || 'kg'}</span>
               </div>
-              <div>
-                <span className="text-gray-500 text-xs">RM Rate:</span>
-                <span className="ml-1 font-medium text-xs">₹{rmRate.toFixed(2)}/kg</span>
-              </div>
-              <div>
-                <span className="text-gray-500 text-xs">Conversion:</span>
-                <span className="ml-1 font-medium text-xs">₹{result.conversionRate.toFixed(2)}/kg</span>
-              </div>
-              <div>
-                <span className="text-gray-500 text-xs">Total/kg:</span>
-                <span className="ml-1 font-medium text-green-600 text-xs">₹{result.totalPerKg.toFixed(2)}</span>
-              </div>
-              <div className="col-span-2">
-                <span className="text-gray-500 text-xs">Volume/Piece:</span>
-                <span className="ml-1 font-medium text-xs">
-                  {result.volumePerPiece > 0 ? `${result.volumePerPiece} m³` : '⚠️ N/A (Add volume in product)'}
-                </span>
-              </div>
-              {result.isWeightBased && (
-                <div className="col-span-2">
-                  <span className="text-gray-500 text-xs">Weight:</span>
-                  <span className="ml-1 font-medium text-xs">{result.weightInGrams > 0 ? `${result.weightInGrams} g` : 'N/A'}</span>
-                </div>
-              )}
+{!(result.isNonThermocol && result.purchasePrice !== null) && (
+  <>
+    <div>
+      <span className="text-gray-500 text-xs">RM Rate:</span>
+      <span className="ml-1 font-medium text-xs">
+        ₹{rmRate.toFixed(2)}/kg
+      </span>
+    </div>
+
+    <div>
+      <span className="text-gray-500 text-xs">Conversion:</span>
+      <span className="ml-1 font-medium text-xs">
+        ₹{result.conversionRate.toFixed(2)}/kg
+      </span>
+    </div>
+
+    <div>
+      <span className="text-gray-500 text-xs">Total/kg:</span>
+      <span className="ml-1 font-medium text-green-600 text-xs">
+        ₹{result.totalPerKg.toFixed(2)}
+      </span>
+    </div>
+
+    <div className="col-span-2">
+      <span className="text-gray-500 text-xs">Volume/Piece:</span>
+      <span className="ml-1 font-medium text-xs">
+        {result.volumePerPiece > 0
+          ? `${result.volumePerPiece} m³`
+          : '⚠️ N/A (Add volume in product)'}
+      </span>
+    </div>
+  </>
+)}
+          {result.isWeightBased && (
+  <div className="col-span-2 flex items-center gap-2">
+    <span className="text-gray-500 text-xs">Weight:</span>
+
+    <span className="font-medium text-xs">
+      {result.weightInGrams > 0 ? `${result.weightInGrams} g` : 'N/A'}
+    </span>
+
+    <input
+      type="number"
+      min="0"
+      value={priceCheckerWeight}
+      onChange={(e) => setPriceCheckerWeight(e.target.value)}
+      className="w-20 rounded border border-gray-300 px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
+      placeholder="Weight"
+    />
+
+    <span className="text-gray-500 text-xs">g</span>
+
+    <button
+      type="button"
+      onClick={() =>
+        setPriceCheckerWeight(
+          selectedProduct?.weight
+            ? String(parseFloat(selectedProduct.weight) * 1000)
+            : ""
+        )
+      }
+      className="rounded border border-gray-300 px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 transition-colors"
+    >
+      Reset
+    </button>
+  </div>
+)}
             </div>
             
             {/* Main Price */}

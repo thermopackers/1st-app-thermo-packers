@@ -97,6 +97,8 @@ export default function App() {
     "/tax-compliances",
     "/balance-confirmations",
     "/thermocol-molding-die-made-density-calculator",
+    "/labour-welfare-fund",
+    "/annual-return",
     "/proforma-edit",
     "/proforma-dashboard",
     "/assign-dispatch",
