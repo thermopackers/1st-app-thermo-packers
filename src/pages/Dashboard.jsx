@@ -1401,8 +1401,9 @@ const BirthdayNotification = ({ birthdayUsers, onClose, currentUser }) => {
   </motion.div>
 )}
 {/* Factory Act Certificate Expiry Alert */}
-{expiringFactoryCertificates.length > 0 && (
-  <motion.div
+
+{userRoles.includes("accounts") && expiringFactoryCertificates.length > 0 && (
+    <motion.div
     className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4"
     initial={{ opacity: 0, y: -20 }}
     animate={{ opacity: 1, y: 0 }}
