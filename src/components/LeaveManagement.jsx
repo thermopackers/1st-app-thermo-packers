@@ -9,8 +9,12 @@ import NotificationBell from '../components/NotificationBell'
 
 const LeaveManagement = () => {
   const { user: currentUser, loading: userLoading } = useUserContext();
-const userRoles = currentUser?.role || [];
- const [selectedUserForTask, setSelectedUserForTask] = useState(''); // ADD THIS
+const userRoles = Array.isArray(currentUser?.role)
+  ? currentUser.role
+  : currentUser?.role
+    ? [currentUser.role]
+    : [];
+     const [selectedUserForTask, setSelectedUserForTask] = useState(''); // ADD THIS
   const [taskDueDate, setTaskDueDate] = useState(''); // ADD THIS
 const [editingRemarksId, setEditingRemarksId] = useState(null);
 const [isCreatingTask, setIsCreatingTask] = useState(false);
@@ -59,44 +63,6 @@ const [selectedLeaveForTask, setSelectedLeaveForTask] = useState(null);
   useEffect(() => {
     setCurrentPage(1);
   }, [filters.status, filters.user, filters.leaveType, filters.dateRange, filters.search]);
-
-   // Add this useEffect to fetch user roles
-  useEffect(() => {
-    const fetchCurrentUser = async () => {
-      try {
-        const res = await axiosInstance.get('/users/me');
-        const user = res.data;
-        
-        // Parse user roles similar to your dashboard
-        let roles = [];
-        if (Array.isArray(user.role)) {
-          if (user.role.length > 0 && typeof user.role[0] === 'string' && user.role[0].startsWith('[')) {
-            try {
-              roles = JSON.parse(user.role[0]);
-            } catch (parseError) {
-              roles = user.role;
-            }
-          } else {
-            roles = user.role;
-          }
-        } else if (typeof user.role === 'string') {
-          try {
-            roles = JSON.parse(user.role);
-          } catch (parseError) {
-            roles = [user.role];
-          }
-        } else {
-          roles = [user.role];
-        }
-        
-        setUserRoles(roles);
-      } catch (err) {
-        console.error('Failed to fetch current user:', err);
-      }
-    };
-
-    fetchCurrentUser();
-  }, []);
 
   // Auto-select current user for non-accounts roles
 useEffect(() => {
