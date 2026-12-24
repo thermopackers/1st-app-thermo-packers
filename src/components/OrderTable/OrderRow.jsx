@@ -83,15 +83,29 @@ const OrderRow = ({
   const [customerPayments, setCustomerPayments] = useState([]);
   const [paymentsLoading, setPaymentsLoading] = useState(false);
 
-  useEffect(() => {
-    if (!order?.customerName) return;
-    let cancelled = false;
+ const paymentCustomerName = (
+  order?.customer?.name || order?.customerName || ""
+).trim();
+
+useEffect(() => {
+  if (!paymentCustomerName) {
+    setCustomerPayments([]);
+    return;
+  }
+
+  let cancelled = false;
 
     const fetchPayments = async () => {
       try {
         setPaymentsLoading(true);
         const res = await axiosInstance.get("/incoming-payments", {
-          params: { customerName: order.customerName, limit: 100 },
+        params: {
+  customerName: paymentCustomerName,
+  page: 1,
+  limit: 100,
+  sortBy: "dateOfPayment",
+  sortOrder: "desc"
+},
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!cancelled) {
@@ -112,7 +126,7 @@ const OrderRow = ({
     return () => {
       cancelled = true;
     };
-  }, [order?.customerName, token]);
+}, [paymentCustomerName, token]);
 
   // ✅ NEW: Render the incoming payment cell
   const renderIncomingPaymentCell = () => {
