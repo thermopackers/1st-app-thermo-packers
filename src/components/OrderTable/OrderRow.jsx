@@ -79,40 +79,80 @@ const OrderRow = ({
   refetchOrders
 }) => {
 
-  // ✅ NEW: Incoming payments for this customer
-  const [customerPayments, setCustomerPayments] = useState([]);
-  const [paymentsLoading, setPaymentsLoading] = useState(false);
 
-  useEffect(() => {
-    if (!order?.customerName) return;
-    let cancelled = false;
+// Incoming payments for this customer
+const [customerPayments, setCustomerPayments] = useState([]);
+const [paymentsLoading, setPaymentsLoading] = useState(false);
 
-    const fetchPayments = async () => {
-      try {
-        setPaymentsLoading(true);
-        const res = await axiosInstance.get("/incoming-payments", {
-          params: { customerName: order.customerName, limit: 100 },
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!cancelled) {
-          const list = res.data?.data || [];
-          list.sort(
-            (a, b) => new Date(b.dateOfPayment) - new Date(a.dateOfPayment)
-          );
-          setCustomerPayments(list);
-        }
-      } catch (err) {
-        console.error("Failed to fetch incoming payments:", err);
-      } finally {
-        if (!cancelled) setPaymentsLoading(false);
+// Support both customerName and populated customer object
+const paymentCustomerName =
+  order?.customerName ||
+  order?.customer?.name ||
+  order?.customer?.customerName ||
+  "";
+
+useEffect(() => {
+  if (!paymentCustomerName.trim()) {
+    setCustomerPayments([]);
+    setPaymentsLoading(false);
+    return;
+  }
+
+  let cancelled = false;
+
+  const fetchPayments = async () => {
+    try {
+      setPaymentsLoading(true);
+
+      const res = await axiosInstance.get("/incoming-payments", {
+        params: {
+          customerName: paymentCustomerName.trim(),
+          limit: 100,
+          page: 1,
+          sortBy: "dateOfPayment",
+          sortOrder: "desc",
+        },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!cancelled) {
+        const list = Array.isArray(res.data?.data)
+          ? res.data.data
+          : [];
+
+        list.sort(
+          (a, b) =>
+            new Date(b.dateOfPayment) -
+            new Date(a.dateOfPayment)
+        );
+
+        setCustomerPayments(list);
       }
-    };
+    } catch (err) {
+      console.error(
+        "Failed to fetch incoming payments:",
+        err.response?.data || err
+      );
 
-    fetchPayments();
-    return () => {
-      cancelled = true;
-    };
-  }, [order?.customerName, token]);
+      if (!cancelled) {
+        setCustomerPayments([]);
+      }
+    } finally {
+      if (!cancelled) {
+        setPaymentsLoading(false);
+      }
+    }
+  };
+
+  fetchPayments();
+
+  return () => {
+    cancelled = true;
+  };
+}, [paymentCustomerName, token]);
+
 
   // ✅ NEW: Render the incoming payment cell
   const renderIncomingPaymentCell = () => {
