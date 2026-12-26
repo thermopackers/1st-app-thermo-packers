@@ -99,6 +99,7 @@ export default function App() {
     "/thermocol-molding-die-made-density-calculator",
     "/labour-welfare-fund",
     "/annual-return",
+    "/important-documents",
     "/proforma-edit",
     "/proforma-dashboard",
     "/assign-dispatch",

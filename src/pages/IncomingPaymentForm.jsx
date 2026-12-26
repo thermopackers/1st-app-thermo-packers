@@ -47,7 +47,7 @@ const formatDateForDisplay = (dateString) => {
   useEffect(() => {
     const fetchCustomers = async () => {
       try {
-        const response = await axiosInstance.get("/customers/all");
+        const response = await axiosInstance.get("/customers/all/dropdown/own");
         
         let customersData = [];
         

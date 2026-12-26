@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosInstance from "../axiosInstance";
 import InternalNavbar from "../components/InternalNavbar";
@@ -13,7 +13,52 @@ const ScopeOfWorkManager = () => {
   const [loading, setLoading] = useState(true);
 const [newScopeName, setNewScopeName] = useState("");
 const [newScopeDescription, setNewScopeDescription] = useState("");
+const [newScopeMedia, setNewScopeMedia] = useState([]);        // NEW
+const [newScopeYoutube, setNewScopeYoutube] = useState("");    // NEW
+const [uploadingNew, setUploadingNew] = useState(false);       // NEW
 const [saving, setSaving] = useState(false);
+const CLOUDINARY_CLOUD_NAME = "dcr8k5amk";
+const CLOUDINARY_UPLOAD_PRESET = "PF_upload_preset";
+
+// Upload a single file to Cloudinary (unsigned preset)
+const uploadToCloudinary = async (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+  // PDFs / docs must use "raw"; images can use "image"
+  const isImage = file.type.startsWith("image/");
+  const resourceType = isImage ? "image" : "raw";
+
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`,
+    { method: "POST", body: formData }
+  );
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.message || "Upload failed");
+  }
+
+  return res.json(); // { secure_url, public_id, ... }
+};
+
+// Normalize a YouTube URL into an embeddable URL
+const getYouTubeEmbedUrl = (url) => {
+  if (!url) return "";
+  const trimmed = url.trim();
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=)([\w-]{11})/,
+    /(?:youtu\.be\/)([\w-]{11})/,
+    /(?:youtube\.com\/embed\/)([\w-]{11})/,
+    /(?:youtube\.com\/shorts\/)([\w-]{11})/,
+  ];
+  for (const p of patterns) {
+    const m = trimmed.match(p);
+    if (m) return `https://www.youtube.com/embed/${m[1]}`;
+  }
+  return "";
+};
 
   // ---------- FETCH ----------
   const fetchAll = async () => {
@@ -37,7 +82,6 @@ const [saving, setSaving] = useState(false);
     fetchAll();
   }, []);
 
-  // ---------- MASTER LIST CRUD ----------
 const handleCreate = async () => {
   if (!newScopeName.trim()) return;
 
@@ -47,12 +91,16 @@ const handleCreate = async () => {
     await axiosInstance.post("/scope-of-work", {
       name: newScopeName.trim(),
       description: newScopeDescription.trim(),
+      media: newScopeMedia,
+      youtubeUrl: newScopeYoutube.trim(),
     });
 
     toast.success("Scope of work added");
 
     setNewScopeName("");
     setNewScopeDescription("");
+    setNewScopeMedia([]);
+    setNewScopeYoutube("");
 
     fetchAll();
   } catch (err) {
@@ -62,21 +110,56 @@ const handleCreate = async () => {
   }
 };
 
- const handleRename = async (scope) => {
+// NEW: handle file selection for the "new scope" form
+const handleNewFiles = async (e) => {
+  const files = Array.from(e.target.files || []);
+  if (files.length === 0) return;
+
+  try {
+    setUploadingNew(true);
+    const uploaded = [];
+    for (const file of files) {
+      const data = await uploadToCloudinary(file);
+      uploaded.push({
+        url: data.secure_url,
+        publicId: data.public_id,
+        name: file.name,
+        type: file.type.startsWith("image/") ? "image" : "pdf",
+      });
+    }
+    setNewScopeMedia((prev) => [...prev, ...uploaded]);
+    toast.success(`${uploaded.length} file(s) uploaded`);
+  } catch (err) {
+    toast.error(err.message || "Upload failed");
+  } finally {
+    setUploadingNew(false);
+    e.target.value = ""; // allow re-selecting same file
+  }
+};
+
+// NEW: remove a file from "new scope" form
+const removeNewMedia = (idx) => {
+  setNewScopeMedia((prev) => prev.filter((_, i) => i !== idx));
+};
+
+const handleRename = async (scope) => {
+  // hold uploads made inside the modal
+  let tempMedia = [...(scope.media || [])];
+
   const { value } = await Swal.fire({
     title: "Edit Scope of Work",
     html: `
-      <div style="text-align:left; margin-top:15px;">
+      <div style="text-align:left; margin-top:15px; max-height:60vh; overflow-y:auto; padding-right:4px;">
         <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
           Scope of Work Name
         </label>
 
-       <input
-  id="swal-scope-name"
-  class="swal2-input"
-  placeholder="Enter scope name"
-  style="width:85%; margin:0 0 16px;"
-/>
+        <input
+          id="swal-scope-name"
+          class="swal2-input"
+          placeholder="Enter scope name"
+          style="width:85%; margin:0 0 16px;"
+        />
 
         <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
           Description
@@ -86,8 +169,33 @@ const handleCreate = async () => {
           id="swal-scope-description"
           class="swal2-textarea"
           placeholder="Enter scope description..."
-          style="width:85%; height:120px; margin:0;"
+          style="width:85%; height:100px; margin:0 0 16px;"
         ></textarea>
+
+        <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
+          YouTube Video Link
+        </label>
+
+        <input
+          id="swal-scope-youtube"
+          class="swal2-input"
+          placeholder="https://youtube.com/watch?v=..."
+          style="width:85%; margin:0 0 16px;"
+        />
+
+        <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
+          PDFs / Photos
+        </label>
+
+        <input
+          id="swal-scope-files"
+          type="file"
+          accept="application/pdf,image/*"
+          multiple
+          style="width:85%; margin:0 0 10px; font-size:12px;"
+        />
+
+        <div id="swal-media-list" style="width:85%;"></div>
       </div>
     `,
     showCancelButton: true,
@@ -95,21 +203,74 @@ const handleCreate = async () => {
     confirmButtonColor: "#4f46e5",
     cancelButtonColor: "#6b7280",
     focusConfirm: false,
+    didOpen: () => {
+      document.getElementById("swal-scope-name").value = scope.name || "";
+      document.getElementById("swal-scope-description").value =
+        scope.description || "";
+      document.getElementById("swal-scope-youtube").value =
+        scope.youtubeUrl || "";
 
-  didOpen: () => {
-  document.getElementById("swal-scope-name").value = scope.name || "";
+      const renderMedia = () => {
+        const box = document.getElementById("swal-media-list");
+        if (!box) return;
+        if (tempMedia.length === 0) {
+          box.innerHTML = `<p style="font-size:11px;color:#9ca3af;font-style:italic;">No files attached.</p>`;
+          return;
+        }
+        box.innerHTML = tempMedia
+          .map(
+            (m, i) => `
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:#f3f4f6;border-radius:8px;margin-bottom:6px;">
+              <span style="font-size:11px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${
+                m.type === "image" ? "🖼️" : "📄"
+              } ${m.name || "file"}</span>
+              <button type="button" data-idx="${i}" class="swal-remove-media" style="color:#ef4444;font-weight:700;background:none;border:none;cursor:pointer;">✕</button>
+            </div>`
+          )
+          .join("");
 
-  document.getElementById("swal-scope-description").value =
-    scope.description || "";
-},
+        box.querySelectorAll(".swal-remove-media").forEach((btn) => {
+          btn.onclick = () => {
+            const idx = Number(btn.getAttribute("data-idx"));
+            tempMedia.splice(idx, 1);
+            renderMedia();
+          };
+        });
+      };
+      renderMedia();
 
+      const fileInput = document.getElementById("swal-scope-files");
+      fileInput.onchange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+        Swal.showLoading();
+        try {
+          for (const file of files) {
+            const data = await uploadToCloudinary(file);
+            tempMedia.push({
+              url: data.secure_url,
+              publicId: data.public_id,
+              name: file.name,
+              type: file.type.startsWith("image/") ? "image" : "pdf",
+            });
+          }
+          Swal.hideLoading();
+          renderMedia();
+          toast.success("File(s) uploaded");
+        } catch (err) {
+          Swal.hideLoading();
+          toast.error(err.message || "Upload failed");
+        }
+        e.target.value = "";
+      };
+    },
     preConfirm: () => {
-      const name = document
-        .getElementById("swal-scope-name")
-        .value.trim();
-
+      const name = document.getElementById("swal-scope-name").value.trim();
       const description = document
         .getElementById("swal-scope-description")
+        .value.trim();
+      const youtubeUrl = document
+        .getElementById("swal-scope-youtube")
         .value.trim();
 
       if (!name) {
@@ -117,7 +278,7 @@ const handleCreate = async () => {
         return false;
       }
 
-      return { name, description };
+      return { name, description, youtubeUrl, media: tempMedia };
     },
   });
 
@@ -127,6 +288,8 @@ const handleCreate = async () => {
     await axiosInstance.put(`/scope-of-work/${scope._id}`, {
       name: value.name,
       description: value.description,
+      youtubeUrl: value.youtubeUrl,
+      media: value.media,
     });
 
     toast.success("Scope of work updated successfully");
@@ -353,10 +516,63 @@ const handleCreate = async () => {
 
 </div>
 
+{/* NEW: YouTube link */}
+<div className="mb-3">
+  <label className="block text-xs font-semibold text-gray-600 mb-1">
+    YouTube Video Link (optional)
+  </label>
+  <input
+    type="text"
+    placeholder="https://youtube.com/watch?v=..."
+    value={newScopeYoutube}
+    onChange={(e) => setNewScopeYoutube(e.target.value)}
+    className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"
+  />
+</div>
+
+{/* NEW: Media upload */}
+<div className="mb-3">
+  <label className="block text-xs font-semibold text-gray-600 mb-1">
+    Upload PDFs / Photos (multiple)
+  </label>
+  <input
+    type="file"
+    accept="application/pdf,image/*"
+    multiple
+    onChange={handleNewFiles}
+    disabled={uploadingNew}
+    className="w-full text-xs border border-gray-300 rounded-lg px-3 py-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold cursor-pointer"
+  />
+  {uploadingNew && (
+    <p className="text-[11px] text-indigo-600 mt-1">Uploading...</p>
+  )}
+
+  {newScopeMedia.length > 0 && (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {newScopeMedia.map((m, i) => (
+        <div
+          key={i}
+          className="flex items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-lg px-2 py-1 text-[11px]"
+        >
+          <span className="truncate max-w-[120px]">
+            {m.type === "image" ? "🖼️" : "📄"} {m.name}
+          </span>
+          <button
+            onClick={() => removeNewMedia(i)}
+            className="text-red-500 font-bold"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+    </div>
+  )}
+</div>
+
 <div className="flex justify-end mb-5">
   <button
     onClick={handleCreate}
-    disabled={saving || !newScopeName.trim()}
+    disabled={saving || uploadingNew || !newScopeName.trim()}
     className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition"
   >
     {saving ? "Adding..." : "+ Add Scope of Work"}
@@ -423,7 +639,7 @@ const handleCreate = async () => {
           </div>
         </div>
 
-        {/* Description */}
+            {/* Description */}
         <div className="mt-3 pt-3 border-t border-indigo-200">
 
           <p className="text-[11px] font-semibold text-indigo-700 mb-1">
@@ -433,6 +649,49 @@ const handleCreate = async () => {
           <p className="text-xs text-gray-600 whitespace-pre-wrap break-words leading-relaxed">
             {s.description || "No description added yet."}
           </p>
+
+          {/* NEW: YouTube video preview */}
+          {s.youtubeUrl && getYouTubeEmbedUrl(s.youtubeUrl) && (
+            <div className="mt-3">
+              <p className="text-[11px] font-semibold text-indigo-700 mb-1">
+                YOUTUBE VIDEO
+              </p>
+              <div className="rounded-lg overflow-hidden border border-indigo-200 aspect-video">
+                <iframe
+                  src={getYouTubeEmbedUrl(s.youtubeUrl)}
+                  title="YouTube video"
+                  className="w-full h-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          )}
+
+          {/* NEW: Attached media */}
+          {Array.isArray(s.media) && s.media.length > 0 && (
+            <div className="mt-3">
+              <p className="text-[11px] font-semibold text-indigo-700 mb-1">
+                ATTACHMENTS ({s.media.length})
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {s.media.map((m, i) => (
+                  <a
+                    key={i}
+                    href={m.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 text-[11px] text-indigo-700 hover:bg-indigo-100 transition"
+                  >
+                    <span>{m.type === "image" ? "🖼️" : "📄"}</span>
+                    <span className="truncate max-w-[140px]">
+                      {m.name || "View file"}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
 
         </div>
 

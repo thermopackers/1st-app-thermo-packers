@@ -38,7 +38,7 @@ export default function ProformaInvoiceForm() {
 const [customers, setCustomers] = useState([]);
 
 useEffect(() => {
-  axiosInstance.get("/customers/all/dropdown")
+  axiosInstance.get("/customers/all/dropdown/own")
     .then(res => {
       if (Array.isArray(res.data)) {
         setCustomers(res.data);

@@ -138,6 +138,7 @@ import AllBalanceConfirmations from "../pages/AllBalanceConfirmations";
 import ThermocolMoldingDensityCalculator from "../pages/ThermocolMoldingDensityCalculator";
 import LabourWelfareFund from "../pages/LabourWelfareFund";
 import AnnualReturn from "../pages/AnnualReturn";
+import ImportantDocuments from "../pages/ImportantDocuments";
 
 const Home = React.lazy(() => import("../pages/Home"));
 const Products = React.lazy(() => import("../pages/Products"));
@@ -1051,7 +1052,7 @@ element={
     </ProtectedRoute>
   }
 />
-
+<Route path="/important-documents" element={<ImportantDocuments />} />
 <Route
 path="/payment-records"
 element={

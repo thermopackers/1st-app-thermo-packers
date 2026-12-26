@@ -22,7 +22,7 @@ import ProductRateChecker from "../components/calculateProductPrice";
 import ProductRateTable from "../components/ProductRateTable";
 import MoldDieForm from "../components/MoldDieForm";
 import HolidaysList from "../components/HolidaysList";
-
+import { getYouTubeEmbedUrl } from "../utils/media";
 export default function Dashboard() {
  // Helper function to parse roles properly
  const parseUserRoles = (user) => {
@@ -1855,6 +1855,25 @@ const BirthdayNotification = ({ birthdayUsers, onClose, currentUser }) => {
                       </div>
                     </ActionButton>
                   </div>
+                  {userRoles.some((role) => ["sales", "accounts"].includes(role)) && (
+  <div className="border-t border-gray-200 pt-6 mb-2">
+    <div className="flex justify-center">
+      <ActionButton
+        onClick={() => navigate("/important-documents")}
+        variant="rose"
+        icon="📁"
+        className="max-w-md"
+      >
+        <div className="text-lg font-semibold mb-1">
+          Important Documents
+        </div>
+        <div className="text-rose-100 text-sm opacity-90">
+          GST Certificate, PAN Card, Cancel Cheque & MSME Certificate
+        </div>
+      </ActionButton>
+    </div>
+  </div>
+)}
             {userRoles.includes("accounts") && (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
     {/* Purchase Product / Suppliers Section */}
@@ -3671,12 +3690,47 @@ Make get Inwards/GRN/Record Vehicle Entry      </h3>
             {s}
           </h4>
 
-          <p className="mt-1.5 text-xs sm:text-sm text-gray-600
+                  <p className="mt-1.5 text-xs sm:text-sm text-gray-600
                         leading-relaxed whitespace-pre-wrap break-words">
             {scope?.description?.trim()
               ? scope.description
               : "No description available for this responsibility."}
           </p>
+
+          {/* NEW: YouTube video */}
+          {scope?.youtubeUrl && getYouTubeEmbedUrl(scope.youtubeUrl) && (
+            <div className="mt-3">
+              <div className="rounded-lg overflow-hidden border border-indigo-200 aspect-video">
+                <iframe
+                  src={getYouTubeEmbedUrl(scope.youtubeUrl)}
+                  title="YouTube video"
+                  className="w-full h-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          )}
+
+          {/* NEW: Attachments */}
+          {Array.isArray(scope?.media) && scope.media.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {scope.media.map((m, i) => (
+                <a
+                  key={i}
+                  href={m.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 text-[11px] text-indigo-700 hover:bg-indigo-100 transition"
+                >
+                  <span>{m.type === "image" ? "🖼️" : "📄"}</span>
+                  <span className="truncate max-w-[120px]">
+                    {m.name || "View file"}
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Indicator */}
